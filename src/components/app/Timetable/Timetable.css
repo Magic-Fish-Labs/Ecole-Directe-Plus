@@ -525,10 +525,11 @@
 }
 
 .timetable-course {
-    width: calc(100% - 8px);
+    --course-gap: 4px;
+    width: calc((100% - 8px - (var(--course-columns, 1) - 1) * var(--course-gap)) / var(--course-columns, 1));
     min-height: 34px;
     position: absolute;
-    left: 4px;
+    left: calc(4px + var(--course-column, 0) * ((100% - 8px - (var(--course-columns, 1) - 1) * var(--course-gap)) / var(--course-columns, 1) + var(--course-gap)));
     z-index: 3;
     padding: 7px 7px 6px 11px;
     display: flex;
@@ -598,8 +599,8 @@
     white-space: nowrap;
 }
 
-.course-time,
-.course-meta {
+.timetable-course .course-time,
+.timetable-course .course-meta {
     width: 100%;
     overflow: hidden;
     font-size: 1.1rem;
@@ -609,7 +610,7 @@
     white-space: nowrap;
 }
 
-.course-time {
+.timetable-course .course-time {
     font-weight: var(--font-weight-semi-bold);
     font-variant-numeric: tabular-nums;
 }
@@ -675,6 +676,34 @@
 
 .timetable-course.has-homework .course-title,
 .timetable-course.compact.title-priority.has-homework .course-title {
+    padding-right: 24px;
+}
+
+/* Side-by-side courses (overlaps, e.g. cancelled course + its replacement) */
+.timetable-course.stacked .course-meta {
+    display: none;
+}
+
+.timetable-course.stacked .course-time {
+    font-size: 1rem;
+}
+
+.timetable-course.stacked.compact .course-title {
+    padding-right: 2px;
+    display: -webkit-box;
+    overflow: hidden;
+    line-height: 1.15;
+    text-overflow: clip;
+    white-space: normal;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+}
+
+.timetable-course.stacked.compact .course-time {
+    display: none;
+}
+
+.timetable-course.stacked.has-homework .course-title {
     padding-right: 24px;
 }
 

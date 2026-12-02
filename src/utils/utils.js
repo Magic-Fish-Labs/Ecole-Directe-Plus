@@ -175,3 +175,37 @@ export function removeAccents(str) {
 export function anonymizeTeacher(teacher) {
     return teacher.split(" ").map((str) => "-".repeat(str.length)).join(" ")
 }
+// ÉD sometimes answers file downloads with an HTML/JSON error page
+// instead of the file (e.g. "Accès non autorisé"). Reject those blobs.
+export async function assertFileBlob(blob) {
+    if (!blob || !blob.size) {
+        throw new Error("Le serveur n'a renvoyé aucun fichier.");
+    }
+    const contentType = String(blob.type || "").toLowerCase();
+    const head = await blob.slice(0, 4096).text();
+    const trimmed = head.trimStart();
+    if (contentType.includes("json") || trimmed.startsWith("{")) {
+        try {
+            const data = JSON.parse(trimmed);
+            if (data && typeof data === "object" && !Array.isArray(data) && typeof data.code === "number" && data.code !== 200) {
+                throw new Error(data.message || "Accès non autorisé : ce fichier n'est pas accessible.");
+            }
+        } catch (error) {
+            if (error instanceof SyntaxError) {
+                return blob;
+            }
+            throw error;
+        }
+        return blob;
+    }
+    if (contentType.startsWith("text/html") || /^\s*<(!doctype\s+html|html[\s>])/i.test(trimmed)) {
+        if (/acc[eè]s\s+non\s+autoris/i.test(head)) {
+            throw new Error("Accès non autorisé : vous ne pouvez pas télécharger ce fichier.");
+        }
+        if (/aucun fichier disponible/i.test(head)) {
+            throw new Error("Aucun fichier disponible au téléchargement.");
+        }
+        throw new Error("Le serveur a renvoyé une page d'erreur au lieu du fichier.");
+    }
+    return blob;
+}

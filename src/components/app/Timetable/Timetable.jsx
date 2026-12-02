@@ -76,7 +76,7 @@ function apiBoolean(value) {
     return value === true || value === 1 || value === "1" || value === "true";
 }
 
-function normalizeCourse(course) {
+export function normalizeCourse(course) {
     const start = parseApiDate(course.start_date);
     const end = parseApiDate(course.end_date);
     if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || end <= start) {
@@ -159,6 +159,58 @@ function formatMinutes(minutes) {
     return `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
 }
 
+// Splits overlapping courses of a same day into side-by-side columns
+// (e.g. a cancelled course shown next to the course replacing it).
+function layoutDayCourses(dayCourses) {
+    const sorted = [...dayCourses].sort((a, b) => a.start - b.start || b.end - a.end);
+    const layout = new Map();
+    let cluster = [];
+    let clusterEnd = null;
+
+    const flushCluster = () => {
+        if (cluster.length === 0) return;
+        const laneEnds = [];
+        const columns = new Map();
+        for (const course of cluster) {
+            let lane = laneEnds.findIndex((end) => end <= course.start);
+            if (lane === -1) {
+                lane = laneEnds.length;
+                laneEnds.push(course.end);
+            } else {
+                laneEnds[lane] = course.end;
+            }
+            columns.set(course, lane);
+        }
+        for (const course of cluster) {
+            layout.set(course, { column: columns.get(course), columns: laneEnds.length });
+        }
+        cluster = [];
+        clusterEnd = null;
+    };
+
+    for (const course of sorted) {
+        if (cluster.length > 0 && course.start >= clusterEnd) {
+            flushCluster();
+        }
+        cluster.push(course);
+        clusterEnd = clusterEnd === null ? course.end : new Date(Math.max(clusterEnd, course.end));
+    }
+    flushCluster();
+    return layout;
+}
+
+function findVerticalScrollContainer(element) {
+    let node = element?.parentElement ?? null;
+    while (node) {
+        const style = window.getComputedStyle(node);
+        if ((style.overflowY === "auto" || style.overflowY === "scroll") && node.scrollHeight > node.clientHeight) {
+            return node;
+        }
+        node = node.parentElement;
+    }
+    return null;
+}
+
 function escapeICSText(value) {
     return String(value ?? "")
         .replaceAll("\\", "\\\\")
@@ -205,7 +257,7 @@ function exportCalendar(courses, weekStart) {
     URL.revokeObjectURL(url);
 }
 
-function CourseCard({ course, gridStart, gridEnd, onSelect, isStreamerModeEnabled }) {
+function CourseCard({ course, gridStart, gridEnd, onSelect, isStreamerModeEnabled, layout }) {
     const startMinutes = minutesSinceMidnight(course.start);
     const endMinutes = minutesSinceMidnight(course.end);
     const visibleStart = Math.max(startMinutes, gridStart);
@@ -216,12 +268,20 @@ function CourseCard({ course, gridStart, gridEnd, onSelect, isStreamerModeEnable
     const height = Math.max(((visibleEnd - visibleStart) / 60) * HOUR_HEIGHT - 5, 34);
     const compact = height < 54;
     const prioritizeTitle = compact && course.subject.length > 18;
+    const columnCount = Math.max(1, layout?.columns ?? 1);
+    const columnIndex = Math.min(Math.max(layout?.column ?? 0, 0), columnCount - 1);
 
     return (
         <button
             type="button"
-            className={`timetable-course${course.isCancelled ? " cancelled" : ""}${course.isModified ? " modified" : ""}${compact ? " compact" : ""}${prioritizeTitle ? " title-priority" : ""}${course.devoirAFaire ? " has-homework" : ""}`}
-            style={{ top, height, "--course-color": course.color }}
+            className={`timetable-course${course.isCancelled ? " cancelled" : ""}${course.isModified ? " modified" : ""}${compact ? " compact" : ""}${prioritizeTitle ? " title-priority" : ""}${course.devoirAFaire ? " has-homework" : ""}${columnCount > 1 ? " stacked" : ""}`}
+            style={{
+                top,
+                height,
+                "--course-color": course.color,
+                "--course-column": String(columnIndex),
+                "--course-columns": String(columnCount),
+            }}
             onClick={() => onSelect(course)}
             aria-label={`${course.subject}, de ${format(course.start, "HH:mm")} à ${format(course.end, "HH:mm")}, ${course.status}${course.devoirAFaire ? ", devoir à faire" : ""}`}
         >
@@ -330,8 +390,10 @@ function CourseworkPanel({ activeAccount, course, coursework, onRetry, isStreame
 }
 
 export default function Timetable({ isLoggedIn, activeAccount, fetchTimetable, fetchCoursework }) {
-    const today = useMemo(() => new Date(), []);
-    const currentDayStart = useMemo(() => startOfDay(today), [today]);
+    const [now, setNow] = useState(new Date());
+    const todayKey = dateKey(now);
+    const today = useMemo(() => startOfDay(now), [todayKey]);
+    const currentDayStart = today;
     const currentWeekStart = useMemo(() => startOfWeek(today, { weekStartsOn: 1 }), [today]);
     const [viewMode, setViewMode] = useState(() => {
         const savedView = localStorage.getItem("edp-timetable-view");
@@ -350,11 +412,11 @@ export default function Timetable({ isLoggedIn, activeAccount, fetchTimetable, f
     const [error, setError] = useState("");
     const [lastUpdated, setLastUpdated] = useState(null);
     const [refreshRequest, setRefreshRequest] = useState(0);
-    const [now, setNow] = useState(new Date());
     const cache = useRef(new Map());
     const courseworkCache = useRef(new Map());
     const courseworkController = useRef(null);
     const courseworkRequestId = useRef(0);
+    const gridFrameRef = useRef(null);
     const fetchTimetableRef = useRef(fetchTimetable);
     const fetchCourseworkRef = useRef(fetchCoursework);
     const { useUserSettings } = useContext(AppContext);
@@ -474,6 +536,38 @@ export default function Timetable({ isLoggedIn, activeAccount, fetchTimetable, f
 
         return () => controller.abort();
     }, [activeAccount, fetchEnd, fetchStart, isLoggedIn, periodKey, refreshRequest]);
+
+    useEffect(() => {
+        if (loading || error) return;
+        const frame = gridFrameRef.current;
+        if (!frame) return;
+        const verticalContainer = findVerticalScrollContainer(frame);
+        const nowLine = frame.querySelector(".current-time-line");
+        if (verticalContainer) {
+            if (nowLine) {
+                const containerRect = verticalContainer.getBoundingClientRect();
+                const lineRect = nowLine.getBoundingClientRect();
+                const targetTop = verticalContainer.scrollTop
+                    + (lineRect.top - containerRect.top)
+                    - verticalContainer.clientHeight * 0.35;
+                verticalContainer.scrollTo({ top: Math.max(0, targetTop), behavior: "smooth" });
+            } else {
+                verticalContainer.scrollTo({ top: 0, behavior: "auto" });
+            }
+        }
+        if (nowLine) {
+            const frameRect = frame.getBoundingClientRect();
+            const lineRect = nowLine.getBoundingClientRect();
+            if (lineRect.left < frameRect.left || lineRect.right > frameRect.right) {
+                frame.scrollTo({
+                    left: frame.scrollLeft + (lineRect.left - frameRect.left) - (frame.clientWidth - lineRect.width) / 2,
+                    behavior: "smooth",
+                });
+            }
+        } else {
+            frame.scrollTo({ left: 0, behavior: "auto" });
+        }
+    }, [error, loading, periodKey, viewMode]);
 
     const totalMinutes = periodCourses.reduce((total, course) => (
         course.isCancelled ? total : total + Math.round((course.end - course.start) / 60_000)
@@ -667,7 +761,7 @@ export default function Timetable({ isLoggedIn, activeAccount, fetchTimetable, f
                                     )}
 
                                     {!loading && !error && (
-                                        <div className={`timetable-grid-frame ${viewMode}`}>
+                                        <div className={`timetable-grid-frame ${viewMode}`} ref={gridFrameRef}>
                                             <div className="timetable-grid-canvas" style={{ "--visible-days": visibleDays.length }}>
                                                 <div className="timetable-days-header">
                                                     <div className="time-header" aria-hidden="true">Heure</div>
@@ -690,11 +784,12 @@ export default function Timetable({ isLoggedIn, activeAccount, fetchTimetable, f
                                                         ))}
                                                         {visibleDays.map((day) => {
                                                             const dayCourses = displayedCourses.filter((course) => isSameDay(course.start, day));
+                                                            const dayLayout = layoutDayCourses(dayCourses);
                                                             const nowMinutes = minutesSinceMidnight(now);
                                                             const showNow = isSameDay(day, now) && nowMinutes >= gridRange.start && nowMinutes <= gridRange.end;
                                                             return (
                                                                 <div className={`day-column${isSameDay(day, today) ? " today" : ""}`} key={dateKey(day)}>
-                                                                    {dayCourses.map((course) => <CourseCard course={course} gridStart={gridRange.start} gridEnd={gridRange.end} onSelect={openCourse} key={course.id} isStreamerModeEnabled={settings.get("isStreamerModeEnabled")} />)}
+                                                                    {dayCourses.map((course) => <CourseCard course={course} gridStart={gridRange.start} gridEnd={gridRange.end} onSelect={openCourse} layout={dayLayout.get(course)} key={course.id} isStreamerModeEnabled={settings.get("isStreamerModeEnabled")} />)}
                                                                     {showNow && (
                                                                         <span className="current-time-line" style={{ top: ((nowMinutes - gridRange.start) / 60) * HOUR_HEIGHT }} aria-label={`Heure actuelle : ${format(now, "HH:mm")}`}>
                                                                             <i aria-hidden="true" />
