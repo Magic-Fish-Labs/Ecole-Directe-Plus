@@ -21,7 +21,7 @@ const contributors = [
 export default function PatchNotes({ currentEDPVersion, onClose }) {
     return (
         <div id="patch-notes">
-            <InfoPopUp type="info" header={"Nouvelle mise à jour EDP ! 🎊 v" + currentEDPVersion} subHeader={"09 septembre 2026"} contentTitle={"Patch notes :"} onClose={onClose} >
+            <InfoPopUp type="info" header={"Nouvelle mise à jour EDP ! 🎊 v" + currentEDPVersion} subHeader={"12 décembre 2026"} contentTitle={"Patch notes :"} onClose={onClose} >
                 <div>
                     <hr />
                     <p className="first-paragraph">
@@ -31,8 +31,8 @@ export default function PatchNotes({ currentEDPVersion, onClose }) {
                 <ul>
                     <li>Retrouvez sur l'accueil l'emploi du temps du jour ou du lendemain, avec un passage automatique au jour suivant une fois la journée terminée.</li>
                     <li>Les cours simultanés se partagent désormais la largeur du calendrier.</li>
-                    <li>Le samedi et le dimanche sont configurables dans la vue semaine.</li>
-                    <li>L'impression propose de choisir l'affichage des devoirs et des cours annulés.</li>
+                    <li>L'affichage du samedi et du dimanche sont configurables dans la vue semaine.</li>
+                    <li>L'impression propose d'afficher ou non les devoirs et les cours annulés.</li>
                 </ul>
                 <h3 className="sub-header">Améliorations</h3>
                 <ul>

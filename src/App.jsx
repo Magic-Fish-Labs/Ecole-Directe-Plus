@@ -70,7 +70,7 @@ function consoleLogEDPLogo() {
 
 consoleLogEDPLogo();
 
-const currentEDPVersion = "0.5.0";
+const currentEDPVersion = "0.5.1";
 const apiVersion = "4.69.1";
 
 // secret webhooks
