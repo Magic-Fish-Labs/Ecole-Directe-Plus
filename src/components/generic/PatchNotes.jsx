@@ -19,40 +19,27 @@ const contributors = [
 ]
 
 export default function PatchNotes({ currentEDPVersion, onClose }) {
-
-    if (currentEDPVersion === "0.5.1") {
-        return <div id="patch-notes">
-            <InfoPopUp type="info" header="Nouvelle mise à jour EDP ! 🎊 v0.5.1" subHeader="26 septembre 2026" contentTitle="Patch notes :" onClose={onClose}>
-                <hr />
-                <p className="first-paragraph">L'emploi du temps trouve aussi sa place sur l'accueil 📅</p>
-                <h3 className="sub-header">Nouveautés</h3>
-                <ul>
-                    <li>Le dashboard affiche les cours d'aujourd'hui ou de demain, avec un passage automatique à demain une fois la journée terminée.</li>
-                    <li>Les cours simultanés se partagent désormais la largeur du calendrier.</li>
-                    <li>Le samedi et le dimanche sont configurables dans la vue semaine.</li>
-                    <li>L'impression propose de choisir l'affichage des devoirs et des cours annulés.</li>
-                </ul>
-                <h3 className="sub-header">Améliorations</h3>
-                <ul>
-                    <li>Le crayon indique aussi les devoirs faits en vert et les interrogations en rouge.</li>
-                    <li>Les noms des cours ont davantage de place dans la vue semaine.</li>
-                </ul>
-                <p>Merci à <a href="https://github.com/mTxBeN" target="_blank" rel="noreferrer">@mTxBeN</a> pour ces améliorations de l'emploi du temps !</p>
-            </InfoPopUp>
-        </div>;
-    }
-
     return (
         <div id="patch-notes">
             <InfoPopUp type="info" header={"Nouvelle mise à jour EDP ! 🎊 v" + currentEDPVersion} subHeader={"09 septembre 2026"} contentTitle={"Patch notes :"} onClose={onClose} >
                 <div>
                     <hr />
                     <p className="first-paragraph">
-                        Grande nouvelle pour fêter la rentrée 🥳
+                        L'emploi du temps trouve aussi sa place sur l'accueil 📅
                     </p>
-                    <h3 className="sub-header">Nouveautés</h3>
-                    Après 1 an et demi sans mise à jour majeure, du fait d'une réécriture d'une partie du code d'EDP (encore en cours),
-                    cette mise à jour introduit une fonctionnalité très attendue sur EDP :<br/>✨ l'emploi du temps ✨<br/> Vous pouvez profiter de cet emploi du temps enrichi de fonctionnalités de qualité de vie exclusives grâce à la contribution appréciée de <a href="https://github.com/mTxBeN" target="_blank">mTxBeN</a>.
+                <h3 className="sub-header">Nouveautés</h3>
+                <ul>
+                    <li>Retrouvez sur l'accueil l'emploi du temps du jour ou du lendemain, avec un passage automatique au jour suivant une fois la journée terminée.</li>
+                    <li>Les cours simultanés se partagent désormais la largeur du calendrier.</li>
+                    <li>Le samedi et le dimanche sont configurables dans la vue semaine.</li>
+                    <li>L'impression propose de choisir l'affichage des devoirs et des cours annulés.</li>
+                </ul>
+                <h3 className="sub-header">Améliorations</h3>
+                <ul>
+                    <li>L'icône crayon sur les matières de l'emploi du temps indique maintenant les devoirs faits en vert et les interrogations en rouge.</li>
+                    <li>L'affichage des matières a été amélioré dans la vue de la semaine</li>
+                </ul>
+                <p>Merci à <a href="https://github.com/mTxBeN" target="_blank" rel="noreferrer">@mTxBeN</a> pour ces améliorations de l'emploi du temps !</p>
                     {contributors && <>
                         <h3 className="sub-header">Contributeurs</h3>
                         {contributors.length > 1
