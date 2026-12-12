@@ -27,6 +27,7 @@ export default function Notebook({ hideDateController = false }) {
     const anchorElement = useRef(null);
     const contentLoadersRandomValues = useRef({ days: Array.from({ length: Math.floor(Math.random() * 5) + 5 }, (_, i) => i), tasks: Array.from({ length: 10 }, (_, i) => Math.floor(Math.random() * 3) + 1) })
     const isNotebookGrab = useRef(false);
+    const lastHomeworkAdded = useRef(null);
     // const hasMouseMoved = useRef(false);
     const [hasMouseMoved, setHasMouseMoved] = useState(false);
 
@@ -93,7 +94,7 @@ export default function Notebook({ hideDateController = false }) {
         return dates[newDateIdx];
     }
 
-    function customScrollIntoView(element) {
+    function customScrollIntoView(element, instant=false) {
         const container = notebookContainerRef.current;
 
         const elements = container.querySelectorAll(".notebook-day");
@@ -115,7 +116,13 @@ export default function Notebook({ hideDateController = false }) {
         const bounds = getZoomedBoudingClientRect(element.getBoundingClientRect());
         const containerBounds = getZoomedBoudingClientRect(notebookContainerRef.current.getBoundingClientRect());
         const TASK_MAX_WIDTH = Math.min(document.fullscreenElement?.classList.contains("notebook-window") ? 800 : 600, containerBounds.width);
-        notebookContainerRef.current.scrollTo(bounds.x - containerBounds.x + TASK_MAX_WIDTH / 2 * (oldSelectedElementBounds.x >= bounds.x) + notebookContainerRef.current.scrollLeft - containerBounds.width / 2, 0)
+        console.log("instant");
+        notebookContainerRef.current.scrollTo(
+            {
+                left: bounds.x - containerBounds.x + TASK_MAX_WIDTH / 2 * (oldSelectedElementBounds.x >= bounds.x) + notebookContainerRef.current.scrollLeft - containerBounds.width / 2,
+                behavior: instant ? "instant" : "smooth"
+            }
+        );
     }
 
     useEffect(() => {
@@ -126,7 +133,7 @@ export default function Notebook({ hideDateController = false }) {
             const element = anchorElement.current;
             if (element !== null) {
                 // element.scrollIntoView({ inline: "center" });
-                customScrollIntoView(element);
+                customScrollIntoView(element, false);
             }
         } else {
             if (homeworks) {
@@ -324,7 +331,13 @@ export default function Notebook({ hideDateController = false }) {
                     ? Object.keys(homeworks).sort().map((el, index) => {
                         const tasks = homeworks[el].filter(element => element.type === "task");
                         const sessionContents = homeworks[el].filter(element => element.type === "sessionContent");
-
+                        const element = anchorElement.current;
+                        const lastEl = Object.keys(homeworks)[Object.keys(homeworks).length - 1] // ne pas prendre parmi les éléments triés par date car les réponses peuvent arriver dans le désordre bien qu'envoyées chronologiquement
+                        if (element !== null && index === 0 && lastHomeworkAdded.current !== lastEl) {
+                            lastHomeworkAdded.current = lastEl
+                            // element.scrollIntoView({ inline: "center" });
+                            setTimeout(() => {customScrollIntoView(element, true)}, 0);
+                        }
                         const progression = tasks.filter((task) => task.isDone).length / tasks.length;
                         const elDate = new Date(el);
                         return (homeworks[el].length
