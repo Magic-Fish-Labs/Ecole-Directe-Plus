@@ -11,6 +11,7 @@ import HomeworksIconOfficial from "../../graphics/HomeworksIconOfficial";
 import GradesIcon from "../../graphics/GradesIcon";
 import TimetableIcon from "../../graphics/TimetableIcon";
 import MessagingIcon from "../../graphics/MessagingIcon";
+import FolderIcon from "../../graphics/FolderIcon";
 import BottomSheet from "../../generic/PopUps/BottomSheet";
 import FeedbackForm from "../../Feedback/FeedbackForm";
 import PatchNotes from "../../generic/PatchNotes";
@@ -197,6 +198,16 @@ export default function Header({ currentEDPVersion, accountsList, setActiveAccou
             icon: <MessagingIcon />,
             notifications: notifications?.messaging || 0,
             isNew: false
+        },
+        {
+            enabled: accountsList[activeAccount]?.accountType === "E",
+            id: 6,
+            name: "workspaces",
+            title: "Espaces de travail",
+            link: `/app/${activeAccount}/workspaces`,
+            icon: <FolderIcon />,
+            notifications: 0,
+            isNew: true
         }
     ];
     // Behavior

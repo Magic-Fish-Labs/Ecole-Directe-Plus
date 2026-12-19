@@ -106,9 +106,9 @@ export default function AccountSelector({ accountsList, activeAccount, setActive
     const getSiteMap = () => {
         let siteMap;
         if (isTabletLayout) {
-            siteMap = ["grades", "homeworks", "dashboard", "timetable", "messaging", "settings"];
+            siteMap = ["grades", "homeworks", "dashboard", "timetable", "messaging", "workspaces", "settings"];
         } else {
-            siteMap = ["dashboard", "grades", "homeworks", "timetable", "messaging", "settings"];
+            siteMap = ["dashboard", "grades", "homeworks", "timetable", "messaging", "workspaces", "settings"];
         }
 
         return siteMap

@@ -1,0 +1,200 @@
+#workspaces-page {
+    height: 100%;
+    min-height: 0;
+}
+
+#workspaces-page #windows-container,
+#workspaces-page .windows-layout {
+    height: 100%;
+    min-height: 0;
+}
+
+#workspaces-page .workspaces-window .window-content {
+    min-height: 0;
+    overflow: auto;
+}
+
+.workspaces-content {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: clamp(16px, 2.2vw, 28px);
+}
+
+.workspaces-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+}
+
+.workspaces-filters {
+    display: flex;
+    padding: 4px;
+    border-radius: 12px;
+    background: rgba(var(--background-color-1), 0.64);
+}
+
+.workspaces-filters button,
+.workspaces-button,
+.workspaces-search {
+    height: 40px;
+    padding: 0 16px;
+    border: 1px solid rgba(var(--border-color-contrast), 0.55);
+    border-radius: 10px;
+    background: rgba(var(--background-color-1), 0.64);
+    color: rgb(var(--text-color-main));
+    font: inherit;
+    font-size: var(--font-size-14);
+    font-weight: var(--font-weight-semi-bold);
+    outline: none;
+    transition: .1s;
+}
+
+.workspaces-filters button {
+    border-color: transparent;
+    background: none;
+    cursor: pointer;
+}
+
+.workspaces-filters button.active {
+    background: rgb(var(--background-color-3));
+}
+
+.workspaces-button {
+    cursor: pointer;
+}
+
+.workspaces-button:disabled {
+    opacity: .5;
+    cursor: default;
+}
+
+.workspaces-filters button:hover,
+.workspaces-filters button:focus-visible,
+.workspaces-button:not(:disabled):hover,
+.workspaces-button:focus-visible,
+.workspaces-search:focus-visible {
+    border-color: rgb(var(--text-color-alt));
+}
+
+.workspaces-search {
+    flex: 1 1 200px;
+    max-width: 320px;
+    font-weight: var(--font-weight-regular);
+}
+
+.workspaces-search::placeholder {
+    color: rgba(var(--text-color-main), 0.5);
+}
+
+.workspaces-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 14px;
+}
+
+.workspace-card {
+    --workspace-color: rgb(var(--text-color-alt));
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 16px;
+    border: 1px solid rgba(var(--border-color-contrast), 0.35);
+    border-left: 4px solid var(--workspace-color);
+    border-radius: 12px;
+    background: rgba(var(--background-color-2), 0.6);
+    color: rgb(var(--text-color-main));
+}
+
+.workspace-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 10px;
+}
+
+.workspace-card-header h3 {
+    margin: 0;
+    font-size: var(--font-size-16);
+    font-weight: var(--font-weight-bold);
+    overflow-wrap: anywhere;
+}
+
+.workspace-badges {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 6px;
+}
+
+.workspace-badge {
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(var(--background-color-3), 0.8);
+    font-size: var(--font-size-12);
+    font-weight: var(--font-weight-semi-bold);
+    white-space: nowrap;
+}
+
+.workspace-badge.member {
+    background: var(--workspace-color);
+    color: rgb(var(--text-color-main-reverse));
+}
+
+.workspace-summary {
+    max-height: 7.5em;
+    overflow: hidden;
+    font-size: var(--font-size-14);
+    color: rgba(var(--text-color-main), 0.85);
+}
+
+.workspace-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 18px;
+    margin: 0;
+    font-size: var(--font-size-13);
+}
+
+.workspace-meta dt {
+    color: rgb(var(--text-color-alt));
+}
+
+.workspace-meta dd {
+    margin: 0;
+    font-weight: var(--font-weight-semi-bold);
+}
+
+.workspace-features {
+    display: flex;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.workspace-features:empty {
+    display: none;
+}
+
+.workspace-features li {
+    padding: 2px 8px;
+    border: 1px solid rgba(var(--border-color-contrast), 0.45);
+    border-radius: 6px;
+    font-size: var(--font-size-12);
+}
+
+.workspaces-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    margin: 40px 0;
+    color: rgb(var(--text-color-alt));
+    text-align: center;
+}
+
+.workspaces-state p {
+    margin: 0;
+}
