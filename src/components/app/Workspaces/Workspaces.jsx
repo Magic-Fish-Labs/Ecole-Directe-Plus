@@ -1,4 +1,4 @@
-import { useContext, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useContext, useEffect, useMemo, useRef, useState } from "react";
 import ContentLoader from "react-content-loader";
 
 import {
@@ -24,6 +24,20 @@ import "./Workspaces.css";
 const FILTER_MEMBER = "workspaces-member";
 const FILTER_ALL = "workspaces-all";
 const SKELETON_COUNT = 4;
+const MAX_CACHED_FILES = 15;
+
+// Caches gardés entre deux visites de la page pour éviter de recharger ce qui l'a déjà été
+const workspacesCache = new Map(); // compte -> liste des espaces
+const cloudCache = new Map(); // espace -> arborescence du cloud déjà chargée
+const fileCache = new Map(); // chemin du fichier -> Blob
+
+async function getCloudFile(fetchFile, fileId, workspaceId) {
+    if (fileCache.has(fileId)) return fileCache.get(fileId);
+    const blob = await fetchFile(fileId, workspaceId);
+    fileCache.set(fileId, blob);
+    if (fileCache.size > MAX_CACHED_FILES) fileCache.delete(fileCache.keys().next().value);
+    return blob;
+}
 
 function normalizeWorkspace(workspace) {
     return {
@@ -49,7 +63,7 @@ function workspaceColors(workspace, theme) {
         : { "--workspace-main-color": `hsl(${h}, ${s - 20}%, ${l - 30}%)`, "--workspace-bg-color": `hsla(${h}, ${s - 20}%, ${l - 30}%, .2)` };
 }
 
-function WorkspaceRow({ workspace, selected, onSelect, theme }) {
+const WorkspaceRow = memo(function WorkspaceRow({ workspace, selected, onSelect, theme }) {
     return (
         <li>
             <button
@@ -65,7 +79,7 @@ function WorkspaceRow({ workspace, selected, onSelect, theme }) {
             </button>
         </li>
     );
-}
+});
 
 function formatSize(bytes) {
     if (!bytes) return "";
@@ -90,7 +104,7 @@ const PREVIEW_TYPES = {
 };
 
 async function downloadCloudFile(node, workspaceId, fetchFile) {
-    const blob = await fetchFile(node.id, workspaceId);
+    const blob = await getCloudFile(fetchFile, node.id, workspaceId);
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
@@ -129,7 +143,7 @@ function FilePreview({ node, workspaceId, fetchFile, onClose }) {
     useEffect(() => {
         let active = true;
         let objectUrl = null;
-        fetchFile(node.id, workspaceId)
+        getCloudFile(fetchFile, node.id, workspaceId)
             .then((blob) => {
                 if (!active) return;
                 if (!(blob instanceof Blob)) throw new Error();
@@ -175,9 +189,9 @@ function CloudExplorer({ workspace, fetchWorkspaceCloud, fetchFile }) {
             downloadCloudFile(node, workspace.id, fetchFile).catch(() => setError("Impossible de télécharger ce fichier."));
         }
     };
-    const [root, setRoot] = useState(null);
+    const [root, setRoot] = useState(() => cloudCache.get(workspace.id) ?? null);
     const [path, setPath] = useState([]);
-    const [loading, setLoading] = useState(true);
+    const [loading, setLoading] = useState(() => !cloudCache.has(workspace.id));
     const [error, setError] = useState("");
     const [retry, setRetry] = useState(0);
     const fetchRef = useRef(fetchWorkspaceCloud);
@@ -187,6 +201,11 @@ function CloudExplorer({ workspace, fetchWorkspaceCloud, fetchFile }) {
     const currentFolder = findNode(root, currentId);
 
     useEffect(() => {
+        if (root) cloudCache.set(workspace.id, root);
+    }, [root, workspace.id]);
+
+    useEffect(() => {
+        if (retry === 0 && cloudCache.has(workspace.id)) return undefined;
         let active = true;
         const controller = new AbortController();
         setLoading(true);
@@ -393,9 +412,9 @@ function WorkspaceSkeleton({ animate, theme }) {
 export default function Workspaces({ isLoggedIn, activeAccount, accountType, fetchWorkspaces, fetchWorkspaceCloud, fetchFile }) {
     const { useUserSettings, actualDisplayTheme } = useContext(AppContext);
     const settings = useUserSettings();
-    const [workspaces, setWorkspaces] = useState([]);
+    const [workspaces, setWorkspaces] = useState(() => workspacesCache.get(activeAccount) ?? []);
     const [selectedId, setSelectedId] = useState(null);
-    const [loading, setLoading] = useState(true);
+    const [loading, setLoading] = useState(() => !workspacesCache.has(activeAccount));
     const [error, setError] = useState("");
     const [filter, setFilter] = useState(FILTER_MEMBER);
     const [query, setQuery] = useState("");
@@ -407,6 +426,11 @@ export default function Workspaces({ isLoggedIn, activeAccount, accountType, fet
 
     useEffect(() => {
         if (!isLoggedIn || !isStudentAccount) return undefined;
+        if (refreshRequest === 0 && workspacesCache.has(activeAccount)) {
+            setWorkspaces(workspacesCache.get(activeAccount));
+            setLoading(false);
+            return undefined;
+        }
 
         let active = true;
         const controller = new AbortController();
@@ -415,7 +439,9 @@ export default function Workspaces({ isLoggedIn, activeAccount, accountType, fet
 
         fetchWorkspacesRef.current(controller)
             .then((data) => {
-                if (active) setWorkspaces(data.map(normalizeWorkspace));
+                const normalized = data.map(normalizeWorkspace);
+                workspacesCache.set(activeAccount, normalized);
+                if (active) setWorkspaces(normalized);
             })
             .catch((fetchError) => {
                 if (active && fetchError?.name !== "AbortError") {
