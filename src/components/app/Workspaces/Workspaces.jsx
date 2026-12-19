@@ -25,6 +25,7 @@ const FILTER_MEMBER = "workspaces-member";
 const FILTER_ALL = "workspaces-all";
 const SKELETON_COUNT = 4;
 const MAX_CACHED_FILES = 15;
+const MAX_CACHED_BYTES = 40 * 1024 * 1024; // 40 Mo maximum gardés en mémoire
 
 // Caches gardés entre deux visites de la page pour éviter de recharger ce qui l'a déjà été
 const workspacesCache = new Map(); // compte -> liste des espaces
@@ -34,8 +35,15 @@ const fileCache = new Map(); // chemin du fichier -> Blob
 async function getCloudFile(fetchFile, fileId, workspaceId) {
     if (fileCache.has(fileId)) return fileCache.get(fileId);
     const blob = await fetchFile(fileId, workspaceId);
-    fileCache.set(fileId, blob);
-    if (fileCache.size > MAX_CACHED_FILES) fileCache.delete(fileCache.keys().next().value);
+    if (blob.size <= MAX_CACHED_BYTES / 2) {
+        fileCache.set(fileId, blob);
+        let total = [...fileCache.values()].reduce((sum, cached) => sum + cached.size, 0);
+        while (fileCache.size > MAX_CACHED_FILES || total > MAX_CACHED_BYTES) {
+            const oldestKey = fileCache.keys().next().value;
+            total -= fileCache.get(oldestKey).size;
+            fileCache.delete(oldestKey);
+        }
+    }
     return blob;
 }
 
@@ -56,8 +64,26 @@ function normalizeWorkspace(workspace) {
     };
 }
 
+const colorsCache = new Map(); // textToHSL calcule un sha256 : on évite de le refaire à chaque rendu
+
 function workspaceColors(workspace, theme) {
-    const [h, s, l] = textToHSL(workspace.title);
+    const key = `${theme}|${workspace.title}`;
+    if (!colorsCache.has(key)) colorsCache.set(key, computeColors(workspace.title, theme));
+    return colorsCache.get(key);
+}
+
+// Seuls les liens http(s) sont autorisés (évite les liens "javascript:" venant du cloud)
+function safeUrl(url) {
+    try {
+        const parsed = new URL(url);
+        return ["http:", "https:"].includes(parsed.protocol) ? parsed.href : undefined;
+    } catch {
+        return undefined;
+    }
+}
+
+function computeColors(title, theme) {
+    const [h, s, l] = textToHSL(title);
     return theme === "dark"
         ? { "--workspace-main-color": `hsl(${h}, ${s}%, ${l}%)`, "--workspace-bg-color": `hsla(${h}, ${s}%, ${l}%, .2)` }
         : { "--workspace-main-color": `hsl(${h}, ${s - 20}%, ${l - 30}%)`, "--workspace-bg-color": `hsla(${h}, ${s - 20}%, ${l - 30}%, .2)` };
@@ -184,11 +210,12 @@ function CloudExplorer({ workspace, fetchWorkspaceCloud, fetchFile }) {
     const { actualDisplayTheme } = useContext(AppContext);
     const [previewNode, setPreviewNode] = useState(null);
     const [fileQuery, setFileQuery] = useState("");
+    const [notice, setNotice] = useState("");
     const openFile = (node) => {
         if (isPreviewable(node)) {
             setPreviewNode(node);
         } else {
-            downloadCloudFile(node, workspace.id, fetchFile).catch(() => setError("Impossible de télécharger ce fichier."));
+            downloadCloudFile(node, workspace.id, fetchFile).catch(() => setNotice("Impossible de télécharger ce fichier."));
         }
     };
     const [root, setRoot] = useState(() => cloudCache.get(workspace.id) ?? null);
@@ -301,7 +328,7 @@ function CloudExplorer({ workspace, fetchWorkspaceCloud, fetchFile }) {
                     <div className="cloud-files">
                         {others.map((node) => node.type === "link"
                             ? (
-                                <a key={node.id} className="cloud-link" href={node.url} target="_blank" rel="noopener noreferrer">
+                                <a key={node.id} className="cloud-link" href={safeUrl(node.url)} target="_blank" rel="noopener noreferrer">
                                     <span className="cloud-folder-name">{node.name.replace(/\.url$/i, "")}</span>
                                     <span className="cloud-folder-count">Lien externe</span>
                                 </a>
@@ -315,7 +342,7 @@ function CloudExplorer({ workspace, fetchWorkspaceCloud, fetchFile }) {
                                             <span className="cloud-folder-count">{[formatSize(node.size), node.date?.slice(0, 10).split("-").reverse().join("/")].filter(Boolean).join(" · ")}</span>
                                         </span>
                                     </button>
-                                    <button type="button" className="cloud-download" onClick={() => downloadCloudFile(node, workspace.id, fetchFile).catch(() => setError("Impossible de télécharger ce fichier."))} aria-label={`Télécharger ${node.name}`} title="Télécharger">
+                                    <button type="button" className="cloud-download" onClick={() => downloadCloudFile(node, workspace.id, fetchFile).catch(() => setNotice("Impossible de télécharger ce fichier."))} aria-label={`Télécharger ${node.name}`} title="Télécharger">
                                         <DownloadIcon className="cloud-download-icon" />
                                     </button>
                                 </div>
@@ -355,6 +382,7 @@ function CloudExplorer({ workspace, fetchWorkspaceCloud, fetchFile }) {
                     ))}
                 </nav>
             )}
+            {notice && <p className="cloud-notice" role="alert" onClick={() => setNotice("")}>{notice}</p>}
             {content}
             {previewNode && <FilePreview node={previewNode} workspaceId={workspace.id} fetchFile={fetchFile} onClose={() => setPreviewNode(null)} />}
         </section>

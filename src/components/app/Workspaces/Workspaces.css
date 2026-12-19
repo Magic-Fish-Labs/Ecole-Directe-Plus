@@ -567,6 +567,16 @@
     background: none;
 }
 
+.cloud-notice {
+    margin: 0;
+    padding: 8px 12px;
+    border-radius: 8px;
+    background-color: rgba(var(--background-color-error), .2);
+    color: rgb(var(--text-color-error));
+    font-size: var(--font-size-14);
+    cursor: pointer;
+}
+
 /* Dossiers colorés comme les matières */
 .cloud-folder {
     border-color: var(--workspace-bg-color);
