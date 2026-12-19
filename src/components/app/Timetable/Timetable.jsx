@@ -158,6 +158,8 @@ function normalizeCourse(course) {
     const isCancelled = apiBoolean(course.isAnnule ?? course.isCancelled ?? course.annule);
     const isModified = apiBoolean(course.isModifie ?? course.isModified ?? course.modifie);
     const isExempted = Number(course.dispense) > 0;
+    const courseType = String(course.typeCours ?? "").trim().toUpperCase();
+    const isLesson = courseType === "" || courseType === "COURS" || courseType === "PERMANENCE";
     const homeworkSummary = Array.isArray(course.homeworkSummary) ? course.homeworkSummary : [];
     const hasHomework = apiBoolean(course.devoirAFaire) || homeworkSummary.length > 0;
     const hasSessionContent = apiBoolean(course.contenuDeSeance);
@@ -178,6 +180,7 @@ function normalizeCourse(course) {
         isCancelled,
         isModified,
         isExempted,
+        isLesson,
         devoirAFaire: hasHomework,
         contenuDeSeance: hasSessionContent,
         homeworkDone: hasHomework && apiBoolean(course.homeworkDone),
@@ -660,7 +663,7 @@ export default function Timetable({ isLoggedIn, activeAccount, accountId, fetchT
     }, [accountKey, fetchEnd, fetchStart, isLoggedIn, lastUpdated, periodKey]);
 
     const totalMinutes = periodCourses.reduce((total, course) => (
-        course.isCancelled ? total : total + Math.round((course.end - course.start) / 60_000)
+        course.isCancelled || !course.isLesson ? total : total + Math.round((course.end - course.start) / 60_000)
     ), 0);
     const cancelledCount = periodCourses.filter((course) => course.isCancelled).length;
     const modifiedCount = periodCourses.filter((course) => course.isModified && !course.isCancelled).length;
