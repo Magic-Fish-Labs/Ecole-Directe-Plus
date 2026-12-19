@@ -395,3 +395,22 @@
 .workspace-tag {
     background-color: rgba(var(--background-color-3), .6);
 }
+
+/* --- couleur d'accent du thème (comme les boutons et le calendrier) --- */
+#workspaces-page {
+    --workspace-main-color: rgb(var(--border-color-1));
+    --workspace-bg-color: rgba(var(--border-color-0), .25);
+}
+
+.workspace-row-title,
+.workspace-row-tag {
+    color: rgb(var(--text-color-main));
+}
+
+.workspace-row.selected {
+    background-color: rgba(var(--border-color-0), .45);
+}
+
+.workspace-feature strong {
+    color: rgb(var(--text-color-main));
+}

@@ -14,7 +14,7 @@ import SegmentedControl from "../../generic/UserInputs/SegmentedControl";
 import Button from "../../generic/UserInputs/Button";
 import FolderIcon from "../../graphics/FolderIcon";
 import { AppContext } from "../../../App";
-import { anonymizeTeacher, removeAccents, textToHSL } from "../../../utils/utils";
+import { anonymizeTeacher, removeAccents } from "../../../utils/utils";
 
 import "./Workspaces.css";
 
@@ -39,11 +39,8 @@ function normalizeWorkspace(workspace) {
     };
 }
 
-function workspaceColors(workspace, theme) {
-    const [h, s, l] = textToHSL(workspace.title);
-    return theme === "dark"
-        ? { "--workspace-main-color": `hsl(${h}, ${s}%, ${l}%)`, "--workspace-bg-color": `hsla(${h}, ${s}%, ${l}%, .2)` }
-        : { "--workspace-main-color": `hsl(${h}, ${s - 20}%, ${l - 30}%)`, "--workspace-bg-color": `hsla(${h}, ${s - 20}%, ${l - 30}%, .2)` };
+function workspaceColors() {
+    return undefined;
 }
 
 function WorkspaceRow({ workspace, selected, onSelect, theme }) {
