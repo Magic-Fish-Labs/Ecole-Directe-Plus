@@ -1,4 +1,5 @@
 import { useContext, useEffect, useMemo, useRef, useState } from "react";
+import ContentLoader from "react-content-loader";
 
 import {
     WindowsContainer,
@@ -8,15 +9,18 @@ import {
     WindowContent,
 } from "../../generic/Window";
 import EncodedHTMLDiv from "../../generic/CustomDivs/EncodedHTMLDiv";
+import ScrollShadedDiv from "../../generic/CustomDivs/ScrollShadedDiv";
+import TextInput from "../../generic/UserInputs/TextInput";
+import SegmentedControl from "../../generic/UserInputs/SegmentedControl";
+import Button from "../../generic/UserInputs/Button";
 import { AppContext } from "../../../App";
-import { anonymizeTeacher } from "../../../utils/utils";
+import { anonymizeTeacher, removeAccents } from "../../../utils/utils";
 
 import "./Workspaces.css";
 
-const FILTERS = [
-    { id: "member", label: "Mes espaces" },
-    { id: "all", label: "Tous" },
-];
+const FILTER_MEMBER = "workspaces-member";
+const FILTER_ALL = "workspaces-all";
+const SKELETON_COUNT = 6;
 
 function normalizeWorkspace(workspace) {
     return {
@@ -36,11 +40,34 @@ function normalizeWorkspace(workspace) {
     };
 }
 
-function WorkspaceCard({ workspace, isStreamerModeEnabled }) {
+function WorkspaceSkeleton({ animate, theme }) {
+    const loaderProps = {
+        animate,
+        speed: 1,
+        backgroundColor: theme === "dark" ? "#63638c" : "#9d9dbd",
+        foregroundColor: theme === "dark" ? "#7e7eb2" : "#bcbce3",
+    };
+
+    return (
+        <li className="workspace-card skeleton" style={{ "--order": -69 }}>
+            <ContentLoader {...loaderProps} style={{ width: "60%", height: "20px" }}>
+                <rect x="0" y="0" rx="5" ry="5" width="100%" height="100%" />
+            </ContentLoader>
+            <ContentLoader {...loaderProps} style={{ width: "90%", height: "16px" }}>
+                <rect x="0" y="0" rx="5" ry="5" width="100%" height="100%" />
+            </ContentLoader>
+            <ContentLoader {...loaderProps} style={{ width: "40%", height: "16px" }}>
+                <rect x="0" y="0" rx="5" ry="5" width="100%" height="100%" />
+            </ContentLoader>
+        </li>
+    );
+}
+
+function WorkspaceCard({ workspace, order, isStreamerModeEnabled }) {
     const author = isStreamerModeEnabled ? anonymizeTeacher(workspace.author) : workspace.author;
 
     return (
-        <article className="workspace-card" style={workspace.color ? { "--workspace-color": workspace.color } : undefined}>
+        <li className="workspace-card" data-member={workspace.isMember} style={{ "--order": order, ...(workspace.color ? { "--workspace-color": workspace.color } : {}) }}>
             <header className="workspace-card-header">
                 <h3>{workspace.title}</h3>
                 <div className="workspace-badges">
@@ -60,17 +87,17 @@ function WorkspaceCard({ workspace, isStreamerModeEnabled }) {
                 {workspace.hasDiscussion && <li>Discussion</li>}
                 {workspace.hasAgenda && <li>Agenda</li>}
             </ul>
-        </article>
+        </li>
     );
 }
 
 export default function Workspaces({ isLoggedIn, activeAccount, accountType, fetchWorkspaces }) {
-    const { useUserSettings } = useContext(AppContext);
+    const { useUserSettings, actualDisplayTheme } = useContext(AppContext);
     const settings = useUserSettings();
     const [workspaces, setWorkspaces] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
-    const [filter, setFilter] = useState("member");
+    const [filter, setFilter] = useState(FILTER_MEMBER);
     const [query, setQuery] = useState("");
     const [refreshRequest, setRefreshRequest] = useState(0);
     const fetchWorkspacesRef = useRef(fetchWorkspaces);
@@ -108,12 +135,12 @@ export default function Workspaces({ isLoggedIn, activeAccount, accountType, fet
     const memberCount = workspaces.filter((workspace) => workspace.isMember).length;
 
     const visibleWorkspaces = useMemo(() => {
-        const normalizedQuery = query.trim().toLowerCase();
+        const normalizedQuery = removeAccents(query.trim().toLowerCase());
         return workspaces
-            .filter((workspace) => filter === "all" || workspace.isMember)
+            .filter((workspace) => filter === FILTER_ALL || workspace.isMember)
             .filter((workspace) => !normalizedQuery
-                || workspace.title.toLowerCase().includes(normalizedQuery)
-                || workspace.author.toLowerCase().includes(normalizedQuery))
+                || removeAccents(workspace.title.toLowerCase()).includes(normalizedQuery)
+                || removeAccents(workspace.author.toLowerCase()).includes(normalizedQuery))
             .sort((a, b) => (Number(b.isMember) - Number(a.isMember)) || a.title.localeCompare(b.title, "fr"));
     }, [workspaces, filter, query]);
 
@@ -121,29 +148,33 @@ export default function Workspaces({ isLoggedIn, activeAccount, accountType, fet
     if (!isStudentAccount) {
         content = <p className="workspaces-state">Les espaces de travail ne sont disponibles que pour les comptes élèves pour le moment.</p>;
     } else if (loading) {
-        content = <p className="workspaces-state">Chargement des espaces de travail…</p>;
+        content = (
+            <ul className="workspaces-grid" aria-label="Chargement des espaces de travail">
+                {Array.from({ length: SKELETON_COUNT }, (_, index) => <WorkspaceSkeleton key={index} animate={settings.get("displayMode") === "quality"} theme={actualDisplayTheme} />)}
+            </ul>
+        );
     } else if (error) {
         content = (
             <div className="workspaces-state">
                 <p>{error}</p>
-                <button type="button" className="workspaces-button" onClick={() => setRefreshRequest((value) => value + 1)}>Réessayer</button>
+                <Button onClick={() => setRefreshRequest((value) => value + 1)}>Réessayer</Button>
             </div>
         );
     } else if (visibleWorkspaces.length === 0) {
         content = (
             <p className="workspaces-state">
                 {query.trim()
-                    ? "Aucun espace ne correspond à ta recherche."
-                    : filter === "member" ? "Tu n'es membre d'aucun espace de travail." : "Aucun espace de travail disponible."}
+                    ? "Aucun espace ne correspond à votre recherche."
+                    : filter === FILTER_MEMBER ? "Vous n'êtes membre d'aucun espace de travail. Un peu de calme avant la tempête de documents." : "Aucun espace de travail disponible."}
             </p>
         );
     } else {
         content = (
-            <div className="workspaces-grid">
-                {visibleWorkspaces.map((workspace) => (
-                    <WorkspaceCard key={workspace.id} workspace={workspace} isStreamerModeEnabled={settings.get("isStreamerModeEnabled")} />
+            <ul className="workspaces-grid">
+                {visibleWorkspaces.map((workspace, index) => (
+                    <WorkspaceCard key={workspace.id} workspace={workspace} order={index} isStreamerModeEnabled={settings.get("isStreamerModeEnabled")} />
                 ))}
-            </div>
+            </ul>
         );
     }
 
@@ -156,36 +187,29 @@ export default function Workspaces({ isLoggedIn, activeAccount, accountType, fet
                             <h2>Espaces de travail</h2>
                         </WindowHeader>
                         <WindowContent>
-                            <section className="workspaces-content" aria-busy={loading}>
+                            <ScrollShadedDiv className="workspaces-content" aria-busy={loading}>
                                 {isStudentAccount && (
                                     <div className="workspaces-toolbar">
-                                        <div className="workspaces-filters" role="tablist" aria-label="Filtrer les espaces">
-                                            {FILTERS.map((item) => (
-                                                <button
-                                                    key={item.id}
-                                                    type="button"
-                                                    role="tab"
-                                                    aria-selected={filter === item.id}
-                                                    className={filter === item.id ? "active" : ""}
-                                                    onClick={() => setFilter(item.id)}
-                                                >
-                                                    {item.label}{item.id === "member" ? ` (${memberCount})` : ` (${workspaces.length})`}
-                                                </button>
-                                            ))}
-                                        </div>
-                                        <input
-                                            type="search"
-                                            className="workspaces-search"
+                                        <SegmentedControl
+                                            fieldsetName="workspaces-filter"
+                                            className="workspaces-filter"
+                                            segments={[FILTER_MEMBER, FILTER_ALL]}
+                                            displayedSegments={[`Mes espaces (${memberCount})`, `Tous (${workspaces.length})`]}
+                                            selected={filter}
+                                            onChange={setFilter}
+                                        />
+                                        <TextInput
+                                            textType="search"
                                             placeholder="Rechercher un espace"
-                                            aria-label="Rechercher un espace"
+                                            className="workspaces-search"
                                             value={query}
                                             onChange={(event) => setQuery(event.target.value)}
                                         />
-                                        <button type="button" className="workspaces-button" onClick={() => setRefreshRequest((value) => value + 1)} disabled={loading}>Actualiser</button>
+                                        <Button onClick={() => setRefreshRequest((value) => value + 1)} disabled={loading}>Actualiser</Button>
                                     </div>
                                 )}
                                 {content}
-                            </section>
+                            </ScrollShadedDiv>
                         </WindowContent>
                     </Window>
                 </WindowsLayout>
