@@ -14,7 +14,7 @@ import SegmentedControl from "../../generic/UserInputs/SegmentedControl";
 import Button from "../../generic/UserInputs/Button";
 import FolderIcon from "../../graphics/FolderIcon";
 import { AppContext } from "../../../App";
-import { anonymizeTeacher, removeAccents } from "../../../utils/utils";
+import { anonymizeTeacher, removeAccents, textToHSL } from "../../../utils/utils";
 
 import "./Workspaces.css";
 
@@ -39,8 +39,11 @@ function normalizeWorkspace(workspace) {
     };
 }
 
-function workspaceColors() {
-    return undefined;
+function workspaceColors(workspace, theme) {
+    const [h, s, l] = textToHSL(workspace.title);
+    return theme === "dark"
+        ? { "--workspace-main-color": `hsl(${h}, ${s}%, ${l}%)`, "--workspace-bg-color": `hsla(${h}, ${s}%, ${l}%, .2)` }
+        : { "--workspace-main-color": `hsl(${h}, ${s - 20}%, ${l - 30}%)`, "--workspace-bg-color": `hsla(${h}, ${s - 20}%, ${l - 30}%, .2)` };
 }
 
 function WorkspaceRow({ workspace, selected, onSelect, theme }) {
@@ -89,28 +92,27 @@ function WorkspaceDetails({ workspace, theme, isStreamerModeEnabled }) {
                 </p>
             </header>
             <div className="workspace-details-body">
-                <section className="workspace-card">
-                    <div className="workspace-card-top">
-                        <h4>Description</h4>
-                        <div className="workspace-tags">
-                            {workspace.isMember && <span className="workspace-tag main">Membre</span>}
-                            {workspace.isPublic && <span className="workspace-tag">Public</span>}
-                            {workspace.isOpen && <span className="workspace-tag">Ouvert</span>}
-                        </div>
-                    </div>
-                    {workspace.summary
-                        ? <EncodedHTMLDiv className="workspace-summary">{workspace.summary}</EncodedHTMLDiv>
-                        : <p className="workspace-summary empty">Aucune description.</p>}
-                    {workspace.membersCount > 0 && <p className="workspace-card-meta">{workspace.membersCount} membre{workspace.membersCount > 1 ? "s" : ""}</p>}
-                </section>
-                <div className="workspace-features">
+                <ul className="workspace-info-list">
+                    {author && <li><span className="workspace-info-label">Créé par</span><span className="workspace-info-value">{author}</span></li>}
+                    {workspace.createdAt && <li><span className="workspace-info-label">Créé le</span><span className="workspace-info-value">{workspace.createdAt.split(" à ")[0]}</span><span className="workspace-info-extra">{workspace.createdAt.split(" à ")[1] ?? ""}</span></li>}
                     {["Cloud", "Discussion", "Agenda"].map((feature) => (
-                        <div key={feature} className={`workspace-feature${features.includes(feature) ? "" : " disabled"}`}>
-                            <strong>{feature}</strong>
-                            <span>{features.includes(feature) ? "Activé" : "Désactivé"}</span>
-                        </div>
+                        <li key={feature} className={features.includes(feature) ? "" : "disabled"}>
+                            <span className="workspace-info-label">{feature}</span>
+                            <span className="workspace-info-value">{features.includes(feature) ? "Activé" : "Désactivé"}</span>
+                        </li>
                     ))}
-                </div>
+                    <li>
+                        <span className="workspace-info-label">Accès</span>
+                        <span className="workspace-info-value">{workspace.isMember ? "Membre" : workspace.isOpen ? "Ouvert" : "Fermé"}</span>
+                        <span className="workspace-info-extra">{workspace.isPublic ? "Public" : "Privé"}</span>
+                    </li>
+                </ul>
+                {workspace.summary && (
+                    <section className="workspace-card">
+                        <h4>Description</h4>
+                        <EncodedHTMLDiv className="workspace-summary">{workspace.summary}</EncodedHTMLDiv>
+                    </section>
+                )}
             </div>
         </article>
     );

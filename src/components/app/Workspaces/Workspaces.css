@@ -396,21 +396,85 @@
     background-color: rgba(var(--background-color-3), .6);
 }
 
-/* --- couleur d'accent du thème (comme les boutons et le calendrier) --- */
-#workspaces-page {
-    --workspace-main-color: rgb(var(--border-color-1));
-    --workspace-bg-color: rgba(var(--border-color-0), .25);
+/* --- couleurs par espace, comme les matières --- */
+.workspace-row {
+    min-height: 66px;
 }
 
-.workspace-row-title,
+.workspace-row-title {
+    color: var(--workspace-main-color);
+    font-size: var(--font-size-18);
+}
+
 .workspace-row-tag {
-    color: rgb(var(--text-color-main));
+    color: var(--workspace-main-color);
+    font-size: var(--font-size-16);
 }
 
 .workspace-row.selected {
-    background-color: rgba(var(--border-color-0), .45);
+    border-color: var(--workspace-main-color);
+    filter: brightness(1.15);
 }
 
-.workspace-feature strong {
+/* Infos façon "Dernières notes" */
+.workspace-info-list {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.workspace-info-list li {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    min-height: 62px;
+    padding-inline: 10px;
     color: rgb(var(--text-color-main));
+    font-size: var(--font-size-18);
+}
+
+.workspace-info-list li:not(:last-child)::after {
+    content: "";
+    position: absolute;
+    bottom: -1px;
+    left: 50%;
+    width: 80%;
+    height: 2px;
+    background-color: rgba(var(--text-color-alt), .5);
+    transform: translateX(-50%);
+}
+
+.workspace-info-label {
+    flex-shrink: 0;
+    width: 120px;
+    padding: 6px 0;
+    border-radius: 10px;
+    background-color: rgb(var(--border-color-0));
+    color: rgb(var(--text-color-main));
+    font-size: var(--font-size-16);
+    text-align: center;
+}
+
+.workspace-info-value {
+    flex: 1;
+    text-transform: uppercase;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.workspace-info-extra {
+    flex-shrink: 0;
+    color: rgb(var(--text-color-alt));
+}
+
+.workspace-info-list li.disabled {
+    opacity: .45;
+}
+
+.workspace-card h4 {
+    font-size: var(--font-size-18);
 }
