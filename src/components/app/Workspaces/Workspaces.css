@@ -550,6 +550,23 @@
     object-fit: contain;
 }
 
+/* Dossiers colorés comme les matières */
+.cloud-folder {
+    border-color: var(--workspace-bg-color);
+    border-left-color: var(--workspace-main-color);
+    background-color: var(--workspace-bg-color);
+}
+
+.cloud-folder .cloud-folder-name {
+    color: var(--workspace-main-color);
+    text-transform: uppercase;
+}
+
+.cloud-folder .cloud-folder-count {
+    color: var(--workspace-main-color);
+    opacity: .8;
+}
+
 /* Chargement du cloud */
 .cloud-skeleton {
     border-left-color: rgba(var(--text-color-alt), .4);
