@@ -273,7 +273,11 @@ function CloudExplorer({ workspace, fetchWorkspaceCloud, fetchFile }) {
             </div>
         );
     } else if (loading && !currentFolder?.children.length) {
-        content = <p className="workspaces-state">Chargement des fichiers…</p>;
+        content = (
+            <ul className="cloud-folders" aria-label="Chargement des fichiers">
+                {Array.from({ length: 6 }, (_, index) => <li key={index} className="cloud-folder cloud-skeleton" />)}
+            </ul>
+        );
     } else if (children.length === 0) {
         content = <p className="workspaces-state">{normalizedFileQuery ? "Aucun fichier ne correspond à votre recherche." : "Ce dossier est vide."}</p>;
     } else {

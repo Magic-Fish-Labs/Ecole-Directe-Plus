@@ -526,6 +526,42 @@
     object-fit: contain;
 }
 
+/* Infos sur 2 colonnes quand il y a la place */
+@media only screen and (min-width: 1200px) {
+    .workspace-info-list {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        column-gap: 30px;
+    }
+
+    .workspace-info-list li:not(:last-child)::after {
+        width: 90%;
+    }
+
+    .workspace-info-list li:nth-last-child(2)::after {
+        display: none;
+    }
+
+    .workspace-info-label {
+        width: 105px;
+    }
+}
+
+/* Chargement du cloud */
+.cloud-skeleton {
+    border-left-color: rgba(var(--text-color-alt), .4);
+    background: linear-gradient(90deg, rgb(var(--background-color-2)) 25%, rgb(var(--background-color-3)) 50%, rgb(var(--background-color-2)) 75%);
+    background-size: 200% 100%;
+    animation: cloud-skeleton 1.2s linear infinite;
+    cursor: default;
+}
+
+@keyframes cloud-skeleton {
+    to {
+        background-position: -200% 0;
+    }
+}
+
 /* ---------- Mobile ---------- */
 @media only screen and (max-width: 869px) {
     .workspaces-details-container {
