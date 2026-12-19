@@ -550,6 +550,23 @@
     object-fit: contain;
 }
 
+/* Pas de boîte dans une boîte : le contenu est posé directement dans la fenêtre, comme les autres pages */
+.workspace-details {
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+}
+
+.workspace-details-body {
+    padding: 5px;
+}
+
+.cloud-explorer {
+    padding: 0;
+    border: none;
+    background: none;
+}
+
 /* Dossiers colorés comme les matières */
 .cloud-folder {
     border-color: var(--workspace-bg-color);

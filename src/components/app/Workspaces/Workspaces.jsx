@@ -373,9 +373,6 @@ function WorkspaceDetails({ workspace, theme, fetchWorkspaceCloud, fetchFile }) 
 
     return (
         <article className="workspace-details" style={workspaceColors(workspace, theme)}>
-            <header className="workspace-details-header">
-                <h3>{workspace.title}</h3>
-            </header>
             <div className="workspace-details-body">
                 {workspace.hasCloud && workspace.isMember
                     ? <CloudExplorer key={workspace.id} workspace={workspace} fetchWorkspaceCloud={fetchWorkspaceCloud} fetchFile={fetchFile} />
@@ -593,7 +590,7 @@ export default function Workspaces({ isLoggedIn, activeAccount, accountType, fet
                     </WindowsLayout>
                     <Window growthFactor={2.5} allowFullscreen={true} className="workspaces-details-window">
                         <WindowHeader>
-                            <h2>Espace de travail</h2>
+                            <h2>{selectedWorkspace?.title ?? "Espace de travail"}</h2>
                         </WindowHeader>
                         <WindowContent className="workspaces-details-container">
                             <WorkspaceDetails workspace={selectedWorkspace} theme={actualDisplayTheme} isStreamerModeEnabled={settings.get("isStreamerModeEnabled")} fetchWorkspaceCloud={fetchWorkspaceCloud} fetchFile={fetchFile} />
