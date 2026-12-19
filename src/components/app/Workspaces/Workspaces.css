@@ -478,3 +478,161 @@
 .workspace-card h4 {
     font-size: var(--font-size-18);
 }
+
+/* --- Explorateur du cloud --- */
+.cloud-explorer {
+    gap: 15px;
+}
+
+.cloud-hint {
+    color: rgb(var(--text-color-alt));
+    font-size: var(--font-size-14);
+}
+
+.cloud-breadcrumb {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+}
+
+.cloud-breadcrumb button {
+    padding: 4px 10px;
+    border: none;
+    border-radius: 8px;
+    background-color: rgba(var(--background-color-3), .6);
+    color: rgb(var(--text-color-main));
+    font: inherit;
+    font-size: var(--font-size-14);
+    cursor: pointer;
+}
+
+.cloud-breadcrumb button:not(:last-child)::after {
+    content: " ›";
+    color: rgb(var(--text-color-alt));
+}
+
+.cloud-breadcrumb button:disabled {
+    background: none;
+    font-weight: var(--font-weight-semi-bold);
+    cursor: default;
+}
+
+.cloud-folders {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.cloud-folder,
+.cloud-link {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 56px;
+    padding: 10px 14px;
+    border: 3px solid rgb(var(--background-color-3));
+    border-left: 6px solid var(--workspace-main-color);
+    border-radius: 10px;
+    background-color: rgb(var(--background-color-2));
+    color: rgb(var(--text-color-main));
+    font: inherit;
+    text-align: left;
+    text-decoration: none;
+    cursor: pointer;
+    transition: .2s;
+}
+
+.cloud-folder:is(:hover, :focus-visible),
+.cloud-link:is(:hover, :focus-visible) {
+    filter: brightness(1.15);
+    outline: none;
+}
+
+.cloud-folder-icon {
+    flex-shrink: 0;
+    width: 26px;
+}
+
+.cloud-folder-icon path {
+    stroke: var(--workspace-main-color);
+}
+
+.cloud-folder-name {
+    flex: 1;
+    font-weight: var(--font-weight-semi-bold);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.cloud-folder-count {
+    flex-shrink: 0;
+    color: rgb(var(--text-color-alt));
+    font-size: var(--font-size-14);
+}
+
+.cloud-link {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+}
+
+.cloud-files {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 10px;
+}
+
+.cloud-file .file-component {
+    height: 80px;
+}
+
+/* --- Mobile --- */
+@media only screen and (max-width: 869px) {
+    .workspaces-details-container {
+        padding: 10px;
+    }
+
+    .workspace-details-body {
+        padding: 15px;
+    }
+
+    .workspace-info-list li {
+        gap: 12px;
+        font-size: var(--font-size-16);
+    }
+
+    .workspace-info-label {
+        width: 95px;
+        font-size: var(--font-size-14);
+    }
+
+    .workspace-info-extra {
+        display: none;
+    }
+}
+
+/* défilement du panneau de détails */
+#workspaces-page .workspaces-details-window .window-content,
+#workspaces-page .workspaces-list-window .window-content {
+    min-height: 0;
+    overflow-y: auto;
+}
+
+#workspaces-page .workspace-details {
+    min-height: auto;
+    flex-shrink: 0;
+}
+
+#workspaces-page .workspaces-details-container {
+    align-items: flex-start;
+}
+
+.cloud-folders {
+    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+}

@@ -13,6 +13,7 @@ import TextInput from "../../generic/UserInputs/TextInput";
 import SegmentedControl from "../../generic/UserInputs/SegmentedControl";
 import Button from "../../generic/UserInputs/Button";
 import FolderIcon from "../../graphics/FolderIcon";
+import FileComponent from "../../generic/FileComponent";
 import { AppContext } from "../../../App";
 import { anonymizeTeacher, removeAccents, textToHSL } from "../../../utils/utils";
 
@@ -64,7 +65,174 @@ function WorkspaceRow({ workspace, selected, onSelect, theme }) {
     );
 }
 
-function WorkspaceDetails({ workspace, theme, isStreamerModeEnabled }) {
+function formatSize(bytes) {
+    if (!bytes) return "";
+    const units = ["o", "Ko", "Mo", "Go"];
+    let value = bytes;
+    let unit = 0;
+    while (value >= 1024 && unit < units.length - 1) {
+        value /= 1024;
+        unit += 1;
+    }
+    return `${value.toFixed(unit === 0 ? 0 : 1).replace(".", ",")} ${units[unit]}`;
+}
+
+function updateNode(node, targetId, newNode) {
+    if (node.id === targetId) return newNode;
+    return { ...node, children: node.children.map((child) => updateNode(child, targetId, newNode)) };
+}
+
+function findNode(node, targetId) {
+    if (!node) return null;
+    if (node.id === targetId) return node;
+    for (const child of node.children) {
+        const found = findNode(child, targetId);
+        if (found) return found;
+    }
+    return null;
+}
+
+function CloudExplorer({ workspace, fetchWorkspaceCloud }) {
+    const [root, setRoot] = useState(null);
+    const [path, setPath] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState("");
+    const [retry, setRetry] = useState(0);
+    const fetchRef = useRef(fetchWorkspaceCloud);
+    fetchRef.current = fetchWorkspaceCloud;
+
+    const currentId = path[path.length - 1] ?? root?.id;
+    const currentFolder = findNode(root, currentId);
+
+    useEffect(() => {
+        let active = true;
+        const controller = new AbortController();
+        setLoading(true);
+        setError("");
+        fetchRef.current(workspace.id, "", controller)
+            .then((node) => {
+                if (!active) return;
+                setRoot(node);
+                setPath([]);
+            })
+            .catch((fetchError) => {
+                if (active && fetchError?.name !== "AbortError") setError(fetchError?.message || "Impossible de charger les fichiers.");
+            })
+            .finally(() => {
+                if (active) setLoading(false);
+            });
+        return () => {
+            active = false;
+            controller.abort();
+        };
+    }, [workspace.id, retry]);
+
+    useEffect(() => {
+        if (!currentFolder || currentFolder.isLoaded || currentFolder.id === root?.id) return undefined;
+        let active = true;
+        const controller = new AbortController();
+        setLoading(true);
+        // EcoleDirecte attend un chemin relatif à la racine de l'espace (sinon le préfixe est dupliqué)
+        const relativeId = root && currentFolder.id.startsWith(root.id) ? currentFolder.id.slice(root.id.length) : currentFolder.id;
+        fetchRef.current(workspace.id, relativeId, controller)
+            .then((node) => {
+                if (!active || !node) return;
+                const loadedFolder = findNode(node, currentFolder.id) ?? node;
+                setRoot((oldRoot) => updateNode(oldRoot, currentFolder.id, { ...loadedFolder, id: currentFolder.id, name: currentFolder.name, isLoaded: true }));
+            })
+            .catch((fetchError) => {
+                if (active && fetchError?.name !== "AbortError") setError(fetchError?.message || "Impossible d'ouvrir ce dossier.");
+            })
+            .finally(() => {
+                if (active) setLoading(false);
+            });
+        return () => {
+            active = false;
+            controller.abort();
+        };
+    }, [currentFolder?.id, currentFolder?.isLoaded]);
+
+    const breadcrumb = [root, ...path.map((id) => findNode(root, id))].filter(Boolean);
+    const children = [...(currentFolder?.children ?? [])].sort((a, b) => (
+        (Number(b.type === "folder") - Number(a.type === "folder")) || a.name.localeCompare(b.name, "fr")
+    ));
+    const folders = children.filter((node) => node.type === "folder");
+    const others = children.filter((node) => node.type !== "folder");
+
+    let content;
+    if (error) {
+        content = (
+            <div className="workspaces-state">
+                <p>{error}</p>
+                <Button onClick={() => setRetry((value) => value + 1)}>Réessayer</Button>
+            </div>
+        );
+    } else if (loading && !currentFolder?.children.length) {
+        content = <p className="workspaces-state">Chargement des fichiers…</p>;
+    } else if (children.length === 0) {
+        content = <p className="workspaces-state">Ce dossier est vide.</p>;
+    } else {
+        content = (
+            <>
+                {folders.length > 0 && (
+                    <ul className="cloud-folders">
+                        {folders.map((folder) => (
+                            <li key={folder.id}>
+                                <button type="button" className="cloud-folder" onClick={() => setPath((oldPath) => [...oldPath, folder.id])}>
+                                    <FolderIcon className="cloud-folder-icon" />
+                                    <span className="cloud-folder-name">{folder.name}</span>
+                                    {folder.isLoaded && <span className="cloud-folder-count">{folder.children.length === 0 ? "Vide" : `${folder.children.length} élément${folder.children.length > 1 ? "s" : ""}`}</span>}
+                                </button>
+                            </li>
+                        ))}
+                    </ul>
+                )}
+                {others.length > 0 && (
+                    <div className="cloud-files">
+                        {others.map((node) => node.type === "link"
+                            ? (
+                                <a key={node.id} className="cloud-link" href={node.url} target="_blank" rel="noopener noreferrer">
+                                    <span className="cloud-folder-name">{node.name.replace(/\.url$/i, "")}</span>
+                                    <span className="cloud-folder-count">Lien externe</span>
+                                </a>
+                            )
+                            : (
+                                <div key={node.id} className="cloud-file" title={[formatSize(node.size), node.date?.slice(0, 10).split("-").reverse().join("/")].filter(Boolean).join(" · ")}>
+                                    <FileComponent file={node.file} />
+                                </div>
+                            ))}
+                    </div>
+                )}
+            </>
+        );
+    }
+
+    return (
+        <section className="workspace-card cloud-explorer" aria-busy={loading}>
+            <div className="workspace-card-top">
+                <h4>Fichiers</h4>
+                {!loading && !error && others.length > 0 && <span className="cloud-hint">Maintenez un fichier pour le télécharger</span>}
+            </div>
+            {breadcrumb.length > 1 && (
+                <nav className="cloud-breadcrumb" aria-label="Chemin du dossier">
+                    {breadcrumb.map((node, index) => (
+                        <button
+                            key={node.id}
+                            type="button"
+                            disabled={index === breadcrumb.length - 1}
+                            onClick={() => setPath((oldPath) => oldPath.slice(0, index))}
+                        >
+                            {index === 0 ? "Racine" : node.name}
+                        </button>
+                    ))}
+                </nav>
+            )}
+            {content}
+        </section>
+    );
+}
+
+function WorkspaceDetails({ workspace, theme, isStreamerModeEnabled, fetchWorkspaceCloud }) {
     if (!workspace) {
         return (
             <div className="workspace-details empty">
@@ -85,13 +253,9 @@ function WorkspaceDetails({ workspace, theme, isStreamerModeEnabled }) {
         <article className="workspace-details" style={workspaceColors(workspace, theme)}>
             <header className="workspace-details-header">
                 <h3>{workspace.title}</h3>
-                <p>
-                    {author && <>Créé par {author}</>}
-                    {author && workspace.createdAt && " · "}
-                    {workspace.createdAt && <>le {workspace.createdAt}</>}
-                </p>
             </header>
             <div className="workspace-details-body">
+                {workspace.hasCloud && workspace.isMember && <CloudExplorer key={workspace.id} workspace={workspace} fetchWorkspaceCloud={fetchWorkspaceCloud} />}
                 <ul className="workspace-info-list">
                     {author && <li><span className="workspace-info-label">Créé par</span><span className="workspace-info-value">{author}</span></li>}
                     {workspace.createdAt && <li><span className="workspace-info-label">Créé le</span><span className="workspace-info-value">{workspace.createdAt.split(" à ")[0]}</span><span className="workspace-info-extra">{workspace.createdAt.split(" à ")[1] ?? ""}</span></li>}
@@ -134,7 +298,7 @@ function WorkspaceSkeleton({ animate, theme }) {
     );
 }
 
-export default function Workspaces({ isLoggedIn, activeAccount, accountType, fetchWorkspaces }) {
+export default function Workspaces({ isLoggedIn, activeAccount, accountType, fetchWorkspaces, fetchWorkspaceCloud }) {
     const { useUserSettings, actualDisplayTheme } = useContext(AppContext);
     const settings = useUserSettings();
     const [workspaces, setWorkspaces] = useState([]);
@@ -266,7 +430,7 @@ export default function Workspaces({ isLoggedIn, activeAccount, accountType, fet
                             <h2>Espace de travail</h2>
                         </WindowHeader>
                         <WindowContent className="workspaces-details-container">
-                            <WorkspaceDetails workspace={selectedWorkspace} theme={actualDisplayTheme} isStreamerModeEnabled={settings.get("isStreamerModeEnabled")} />
+                            <WorkspaceDetails workspace={selectedWorkspace} theme={actualDisplayTheme} isStreamerModeEnabled={settings.get("isStreamerModeEnabled")} fetchWorkspaceCloud={fetchWorkspaceCloud} />
                         </WindowContent>
                     </Window>
                 </WindowsLayout>

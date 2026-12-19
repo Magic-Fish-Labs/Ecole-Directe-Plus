@@ -1941,6 +1941,68 @@ export default function App({ edpFetch }) {
         }
     }
 
+    async function fetchWorkspaceCloud(workspaceId, folderId = "", controller = (new AbortController())) {
+        abortControllers.current.push(controller);
+
+        const normalizeCloudNode = (node) => {
+            const isLink = Boolean(node.url);
+            const name = String(node.libelle ?? "");
+            return {
+                id: node.id,
+                type: node.type === "folder" ? "folder" : isLink ? "link" : "file",
+                name,
+                date: node.date,
+                size: Number(node.taille) || 0,
+                isLoaded: node.isLoaded !== false,
+                url: node.url,
+                children: Array.isArray(node.children) ? node.children.map(normalizeCloudNode) : [],
+                file: node.type === "file" && !isLink
+                    ? new File(encodeURIComponent(node.id), "CLOUD", name, name.includes(".") ? undefined : name)
+                    : null,
+            };
+        };
+
+        try {
+            const response = await edpFetch(
+                `https://api.ecoledirecte.com/v3/cloud/W/${workspaceId}.awp?verbe=get${folderId ? `&idfolder=${encodeURIComponent(folderId)}` : ""}&v=${apiVersion}`,
+                {
+                    method: "POST",
+                    headers: {
+                        "X-Token": tokenState,
+                        "2FA-Token": token2faState,
+                        "Content-Type": "application/x-www-form-urlencoded",
+                    },
+                    body: "data={}",
+                    signal: controller.signal,
+                    referrerPolicy: "no-referrer",
+                },
+                "json",
+            );
+
+            if (response.code === 520 || response.code === 525) {
+                requireLogin();
+                throw new DOMException("Session expirée", "AbortError");
+            }
+            if (response.code !== 200) {
+                throw new Error(response.message || "EcoleDirecte n’a pas pu fournir le cloud de cet espace.");
+            }
+
+            setTokenState((old) => (response.token || old));
+            const root = Array.isArray(response.data) ? response.data[0] : response.data;
+            return root ? normalizeCloudNode(root) : null;
+        } catch (error) {
+            if (error.message === "Unexpected token 'P', \"Proxy error\" is not valid JSON") {
+                setProxyError(true);
+            }
+            throw error;
+        } finally {
+            const controllerIndex = abortControllers.current.indexOf(controller);
+            if (controllerIndex !== -1) {
+                abortControllers.current.splice(controllerIndex, 1);
+            }
+        }
+    }
+
     async function fetchWorkspaces(controller = (new AbortController())) {
         abortControllers.current.push(controller);
 
@@ -3116,7 +3178,7 @@ export default function App({ edpFetch }) {
                             path: "workspaces"
                         },
                         {
-                            element: <Workspaces isLoggedIn={isLoggedIn} activeAccount={activeAccount} accountType={accountsListState[activeAccount]?.accountType} fetchWorkspaces={fetchWorkspaces} />,
+                            element: <Workspaces isLoggedIn={isLoggedIn} activeAccount={activeAccount} accountType={accountsListState[activeAccount]?.accountType} fetchWorkspaces={fetchWorkspaces} fetchWorkspaceCloud={fetchWorkspaceCloud} />,
                             path: ":userId/workspaces"
                         },
                     ],
