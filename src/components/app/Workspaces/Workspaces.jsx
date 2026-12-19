@@ -56,8 +56,9 @@ function WorkspaceRow({ workspace, selected, onSelect, theme }) {
                 onClick={() => onSelect(workspace.id)}
                 aria-pressed={selected}
             >
+                <span className="workspace-row-icon"><FolderIcon /></span>
                 <span className="workspace-row-title">{workspace.title}</span>
-                {workspace.isMember && <span className="workspace-row-tag">Membre</span>}
+                <span className="workspace-row-tag">{workspace.isMember ? "Membre" : "Ouvert"}</span>
             </button>
         </li>
     );
@@ -84,22 +85,35 @@ function WorkspaceDetails({ workspace, theme, isStreamerModeEnabled }) {
         <article className="workspace-details" style={workspaceColors(workspace, theme)}>
             <header className="workspace-details-header">
                 <h3>{workspace.title}</h3>
+                <p>
+                    {author && <>Créé par {author}</>}
+                    {author && workspace.createdAt && " · "}
+                    {workspace.createdAt && <>le {workspace.createdAt}</>}
+                </p>
             </header>
             <div className="workspace-details-body">
-                <div className="workspace-info">
-                    {author && <p><span>Créé par</span>{author}</p>}
-                    {workspace.createdAt && <p><span>Créé le</span>{workspace.createdAt}</p>}
-                    {workspace.membersCount > 0 && <p><span>Membres</span>{workspace.membersCount}</p>}
+                <section className="workspace-card">
+                    <div className="workspace-card-top">
+                        <h4>Description</h4>
+                        <div className="workspace-tags">
+                            {workspace.isMember && <span className="workspace-tag main">Membre</span>}
+                            {workspace.isPublic && <span className="workspace-tag">Public</span>}
+                            {workspace.isOpen && <span className="workspace-tag">Ouvert</span>}
+                        </div>
+                    </div>
+                    {workspace.summary
+                        ? <EncodedHTMLDiv className="workspace-summary">{workspace.summary}</EncodedHTMLDiv>
+                        : <p className="workspace-summary empty">Aucune description.</p>}
+                    {workspace.membersCount > 0 && <p className="workspace-card-meta">{workspace.membersCount} membre{workspace.membersCount > 1 ? "s" : ""}</p>}
+                </section>
+                <div className="workspace-features">
+                    {["Cloud", "Discussion", "Agenda"].map((feature) => (
+                        <div key={feature} className={`workspace-feature${features.includes(feature) ? "" : " disabled"}`}>
+                            <strong>{feature}</strong>
+                            <span>{features.includes(feature) ? "Activé" : "Désactivé"}</span>
+                        </div>
+                    ))}
                 </div>
-                <div className="workspace-tags">
-                    {workspace.isMember && <span className="workspace-tag main">Membre</span>}
-                    {workspace.isPublic && <span className="workspace-tag">Public</span>}
-                    {workspace.isOpen && <span className="workspace-tag">Ouvert</span>}
-                    {features.map((feature) => <span key={feature} className="workspace-tag">{feature}</span>)}
-                </div>
-                {workspace.summary
-                    ? <EncodedHTMLDiv className="workspace-summary">{workspace.summary}</EncodedHTMLDiv>
-                    : <p className="workspace-summary empty">Aucune description.</p>}
             </div>
         </article>
     );
