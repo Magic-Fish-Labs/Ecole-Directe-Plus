@@ -13,7 +13,8 @@ import TextInput from "../../generic/UserInputs/TextInput";
 import SegmentedControl from "../../generic/UserInputs/SegmentedControl";
 import Button from "../../generic/UserInputs/Button";
 import FolderIcon from "../../graphics/FolderIcon";
-import FileComponent from "../../generic/FileComponent";
+import DefaultFileIcon from "../../graphics/file/DefaultFileIcon";
+import DownloadIcon from "../../graphics/DownloadIcon";
 import { AppContext } from "../../../App";
 import { anonymizeTeacher, removeAccents, textToHSL } from "../../../utils/utils";
 
@@ -197,9 +198,20 @@ function CloudExplorer({ workspace, fetchWorkspaceCloud }) {
                                 </a>
                             )
                             : (
-                                <div key={node.id} className="cloud-file" title={[formatSize(node.size), node.date?.slice(0, 10).split("-").reverse().join("/")].filter(Boolean).join(" · ")}>
-                                    <FileComponent file={node.file} />
-                                </div>
+                                <button
+                                    key={node.id}
+                                    type="button"
+                                    className="cloud-file"
+                                    onClick={() => node.file?.download()}
+                                    title={`Télécharger ${node.name}`}
+                                >
+                                    <DefaultFileIcon extension={node.file?.extension} className="cloud-file-icon" />
+                                    <span className="cloud-file-text">
+                                        <span className="cloud-folder-name">{node.name}</span>
+                                        <span className="cloud-folder-count">{[formatSize(node.size), node.date?.slice(0, 10).split("-").reverse().join("/")].filter(Boolean).join(" · ")}</span>
+                                    </span>
+                                    <DownloadIcon className="cloud-download-icon" />
+                                </button>
                             ))}
                     </div>
                 )}
@@ -211,7 +223,7 @@ function CloudExplorer({ workspace, fetchWorkspaceCloud }) {
         <section className="workspace-card cloud-explorer" aria-busy={loading}>
             <div className="workspace-card-top">
                 <h4>Fichiers</h4>
-                {!loading && !error && others.length > 0 && <span className="cloud-hint">Maintenez un fichier pour le télécharger</span>}
+                {!loading && !error && others.length > 0 && <span className="cloud-hint">Cliquez sur un fichier pour le télécharger</span>}
             </div>
             {breadcrumb.length > 1 && (
                 <nav className="cloud-breadcrumb" aria-label="Chemin du dossier">

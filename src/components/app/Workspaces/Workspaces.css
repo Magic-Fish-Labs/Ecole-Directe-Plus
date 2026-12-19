@@ -636,3 +636,59 @@
 .cloud-folders {
     grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
 }
+
+/* fichiers : clic simple pour télécharger */
+.cloud-files {
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+}
+
+.cloud-file {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 64px;
+    padding: 10px 14px;
+    border: 3px solid rgb(var(--background-color-3));
+    border-radius: 10px;
+    background-color: rgb(var(--background-color-2));
+    color: rgb(var(--text-color-main));
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: .2s;
+}
+
+.cloud-file:is(:hover, :focus-visible) {
+    border-color: var(--workspace-main-color);
+    outline: none;
+}
+
+.cloud-file:active {
+    filter: brightness(.9);
+}
+
+.cloud-file-icon {
+    flex-shrink: 0;
+    width: 34px;
+    height: 34px;
+}
+
+.cloud-file-text {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.cloud-download-icon {
+    flex-shrink: 0;
+    width: 22px;
+    opacity: .6;
+    transition: .2s;
+}
+
+.cloud-file:is(:hover, :focus-visible) .cloud-download-icon {
+    opacity: 1;
+}
