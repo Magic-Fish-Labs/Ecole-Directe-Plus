@@ -182,6 +182,7 @@ function FilePreview({ node, workspaceId, fetchFile, onClose }) {
 
 function CloudExplorer({ workspace, fetchWorkspaceCloud, fetchFile }) {
     const [previewNode, setPreviewNode] = useState(null);
+    const [fileQuery, setFileQuery] = useState("");
     const openFile = (node) => {
         if (isPreviewable(node)) {
             setPreviewNode(node);
@@ -254,7 +255,10 @@ function CloudExplorer({ workspace, fetchWorkspaceCloud, fetchFile }) {
     }, [currentFolder?.id, currentFolder?.isLoaded]);
 
     const breadcrumb = [root, ...path.map((id) => findNode(root, id))].filter(Boolean);
-    const children = [...(currentFolder?.children ?? [])].sort((a, b) => (
+    const normalizedFileQuery = removeAccents(fileQuery.trim().toLowerCase());
+    const children = [...(currentFolder?.children ?? [])]
+        .filter((node) => !normalizedFileQuery || removeAccents(node.name.toLowerCase()).includes(normalizedFileQuery))
+        .sort((a, b) => (
         (Number(b.type === "folder") - Number(a.type === "folder")) || a.name.localeCompare(b.name, "fr")
     ));
     const folders = children.filter((node) => node.type === "folder");
@@ -271,7 +275,7 @@ function CloudExplorer({ workspace, fetchWorkspaceCloud, fetchFile }) {
     } else if (loading && !currentFolder?.children.length) {
         content = <p className="workspaces-state">Chargement des fichiers…</p>;
     } else if (children.length === 0) {
-        content = <p className="workspaces-state">Ce dossier est vide.</p>;
+        content = <p className="workspaces-state">{normalizedFileQuery ? "Aucun fichier ne correspond à votre recherche." : "Ce dossier est vide."}</p>;
     } else {
         content = (
             <>
@@ -279,7 +283,7 @@ function CloudExplorer({ workspace, fetchWorkspaceCloud, fetchFile }) {
                     <ul className="cloud-folders">
                         {folders.map((folder) => (
                             <li key={folder.id}>
-                                <button type="button" className="cloud-folder" onClick={() => setPath((oldPath) => [...oldPath, folder.id])}>
+                                <button type="button" className="cloud-folder" onClick={() => { setFileQuery(""); setPath((oldPath) => [...oldPath, folder.id]); }}>
                                     <FolderIcon className="cloud-folder-icon" />
                                     <span className="cloud-folder-name">{folder.name}</span>
                                     {folder.isLoaded && <span className="cloud-folder-count">{folder.children.length === 0 ? "Vide" : `${folder.children.length} élément${folder.children.length > 1 ? "s" : ""}`}</span>}
@@ -323,6 +327,15 @@ function CloudExplorer({ workspace, fetchWorkspaceCloud, fetchFile }) {
                 <h4>Fichiers</h4>
                 {!loading && !error && others.length > 0 && <span className="cloud-hint">Cliquez sur un fichier pour l'ouvrir</span>}
             </div>
+            {(currentFolder?.children.length ?? 0) > 6 && (
+                <TextInput
+                    textType="search"
+                    placeholder="Filtrer ce dossier"
+                    className="cloud-search"
+                    value={fileQuery}
+                    onChange={(event) => setFileQuery(event.target.value)}
+                />
+            )}
             {breadcrumb.length > 1 && (
                 <nav className="cloud-breadcrumb" aria-label="Chemin du dossier">
                     {breadcrumb.map((node, index) => (
@@ -330,7 +343,7 @@ function CloudExplorer({ workspace, fetchWorkspaceCloud, fetchFile }) {
                             key={node.id}
                             type="button"
                             disabled={index === breadcrumb.length - 1}
-                            onClick={() => setPath((oldPath) => oldPath.slice(0, index))}
+                            onClick={() => { setFileQuery(""); setPath((oldPath) => oldPath.slice(0, index)); }}
                         >
                             {index === 0 ? "Racine" : node.name}
                         </button>
@@ -413,7 +426,14 @@ export default function Workspaces({ isLoggedIn, activeAccount, accountType, fet
     const { useUserSettings, actualDisplayTheme } = useContext(AppContext);
     const settings = useUserSettings();
     const [workspaces, setWorkspaces] = useState(() => workspacesCache.get(activeAccount) ?? []);
-    const [selectedId, setSelectedId] = useState(null);
+    const [selectedId, setSelectedId] = useState(() => {
+        const saved = Number(sessionStorage.getItem(`edp-selected-workspace-${activeAccount}`));
+        return Number.isFinite(saved) && saved > 0 ? saved : null;
+    });
+
+    useEffect(() => {
+        if (selectedId) sessionStorage.setItem(`edp-selected-workspace-${activeAccount}`, String(selectedId));
+    }, [selectedId, activeAccount]);
     const [loading, setLoading] = useState(() => !workspacesCache.has(activeAccount));
     const [error, setError] = useState("");
     const [filter, setFilter] = useState(FILTER_MEMBER);
