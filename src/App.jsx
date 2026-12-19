@@ -33,6 +33,7 @@ const Grades = lazy(() => import("./components/app/CoreApp").then((module) => { 
 const Homeworks = lazy(() => import("./components/app/CoreApp").then((module) => { return { default: module.Homeworks } }));
 const Timetable = lazy(() => import("./components/app/CoreApp").then((module) => { return { default: module.Timetable } }));
 const Messaging = lazy(() => import("./components/app/CoreApp").then((module) => { return { default: module.Messaging } }));
+const Workspaces = lazy(() => import("./components/app/CoreApp").then((module) => { return { default: module.Workspaces } }));
 const Settings = lazy(() => import("./components/app/CoreApp").then((module) => { return { default: module.Settings } }));
 const Account = lazy(() => import("./components/app/CoreApp").then((module) => { return { default: module.Account } }));
 const Feedback = lazy(() => import("./components/app/CoreApp").then((module) => { return { default: module.Feedback } }));
@@ -1940,6 +1941,137 @@ export default function App({ edpFetch }) {
         }
     }
 
+    async function fetchWorkspaceCloud(workspaceId, folderId = "", controller = (new AbortController())) {
+        abortControllers.current.push(controller);
+
+        const normalizeCloudNode = (node) => {
+            const isLink = Boolean(node.url);
+            const name = String(node.libelle ?? "");
+            return {
+                id: node.id,
+                type: node.type === "folder" ? "folder" : isLink ? "link" : "file",
+                name,
+                date: node.date,
+                size: Number(node.taille) || 0,
+                isLoaded: node.isLoaded !== false,
+                url: node.url,
+                children: Array.isArray(node.children) ? node.children.map(normalizeCloudNode) : [],
+                file: node.type === "file" && !isLink
+                    ? new File(node.id, "CLOUD", name, name.includes(".") ? undefined : name)
+                    : null,
+            };
+        };
+
+        try {
+            const response = await edpFetch(
+                `https://api.ecoledirecte.com/v3/cloud/W/${workspaceId}.awp?verbe=get${folderId ? `&idfolder=${encodeURIComponent(folderId)}` : ""}&v=${apiVersion}`,
+                {
+                    method: "POST",
+                    headers: {
+                        "X-Token": tokenState,
+                        "2FA-Token": token2faState,
+                        "Content-Type": "application/x-www-form-urlencoded",
+                    },
+                    body: "data={}",
+                    signal: controller.signal,
+                    referrerPolicy: "no-referrer",
+                },
+                "json",
+            );
+
+            if (response.code === 520 || response.code === 525) {
+                requireLogin();
+                throw new DOMException("Session expirée", "AbortError");
+            }
+            if (response.code !== 200) {
+                throw new Error(response.message || "EcoleDirecte n’a pas pu fournir le cloud de cet espace.");
+            }
+
+            setTokenState((old) => (response.token || old));
+            const root = Array.isArray(response.data) ? response.data[0] : response.data;
+            return root ? normalizeCloudNode(root) : null;
+        } catch (error) {
+            if (error.message === "Unexpected token 'P', \"Proxy error\" is not valid JSON") {
+                setProxyError(true);
+            }
+            throw error;
+        } finally {
+            const controllerIndex = abortControllers.current.indexOf(controller);
+            if (controllerIndex !== -1) {
+                abortControllers.current.splice(controllerIndex, 1);
+            }
+        }
+    }
+
+    async function fetchCloudFile(fileId, workspaceId) {
+        const blob = await edpFetch(
+            `https://api.ecoledirecte.com/v3/telechargement.awp?verbe=get&fichierId=${encodeURIComponent(fileId)}&leTypeDeFichier=CLOUD&v=${apiVersion}`,
+            {
+                method: "POST",
+                headers: {
+                    "X-Token": tokenState,
+                    "2FA-Token": token2faState,
+                    "Content-Type": "application/x-www-form-urlencoded",
+                },
+                // un fichier d'espace de travail renvoie "Accès non autorisé" si l'espace n'est pas précisé
+                body: `data=${JSON.stringify({ forceDownload: 0, idEntity: workspaceId, typeEntity: "W" })}`,
+                referrerPolicy: "no-referrer",
+            },
+            "blob",
+        );
+        if (blob.type.startsWith("text/html")) {
+            throw new Error("EcoleDirecte a refusé le téléchargement.");
+        }
+        return blob;
+    }
+
+    async function fetchWorkspaces(controller = (new AbortController())) {
+        if (accountsListState[activeAccount]?.firstName === "Guest") {
+            // le compte invité n'a pas d'espaces de travail
+            return [];
+        }
+        abortControllers.current.push(controller);
+
+        try {
+            const response = await edpFetch(
+                `https://api.ecoledirecte.com/v3/E/${accountsListState[activeAccount].id}/espacestravail.awp?verbe=get&v=${apiVersion}`,
+                {
+                    method: "POST",
+                    headers: {
+                        "X-Token": tokenState,
+                        "2FA-Token": token2faState,
+                        "Content-Type": "application/x-www-form-urlencoded",
+                    },
+                    body: "data={}",
+                    signal: controller.signal,
+                    referrerPolicy: "no-referrer",
+                },
+                "json",
+            );
+
+            if (response.code === 520 || response.code === 525) {
+                requireLogin();
+                throw new DOMException("Session expirée", "AbortError");
+            }
+            if (response.code !== 200) {
+                throw new Error(response.message || "EcoleDirecte n’a pas pu fournir les espaces de travail.");
+            }
+
+            setTokenState((old) => (response.token || old));
+            return Array.isArray(response.data) ? response.data : [];
+        } catch (error) {
+            if (error.message === "Unexpected token 'P', \"Proxy error\" is not valid JSON") {
+                setProxyError(true);
+            }
+            throw error;
+        } finally {
+            const controllerIndex = abortControllers.current.indexOf(controller);
+            if (controllerIndex !== -1) {
+                abortControllers.current.splice(controllerIndex, 1);
+            }
+        }
+    }
+
     async function fetchUserGrades(controller = (new AbortController())) {
         abortControllers.current.push(controller);
         const userId = activeAccount;
@@ -3066,6 +3198,14 @@ export default function App({ edpFetch }) {
                         {
                             element: <Messaging isLoggedIn={isLoggedIn} activeAccount={activeAccount} fetchMessages={fetchMessages} fetchMessageContent={fetchMessageContent} fetchMessageMarkAsUnread={fetchMessageMarkAsUnread} renameFolder={renameFolder} deleteFolder={deleteFolder} createFolder={createFolder} archiveMessage={archiveMessage} unarchiveMessage={unarchiveMessage} moveMessage={moveMessage} deleteMessage={deleteMessage} />,
                             path: ":userId/messaging"
+                        },
+                        {
+                            element: <Navigate to={`/app/${activeAccount}/workspaces`} replace={true} />,
+                            path: "workspaces"
+                        },
+                        {
+                            element: <Workspaces isLoggedIn={isLoggedIn} activeAccount={activeAccount} accountType={accountsListState[activeAccount]?.accountType} fetchWorkspaces={fetchWorkspaces} fetchWorkspaceCloud={fetchWorkspaceCloud} fetchFile={fetchCloudFile} />,
+                            path: ":userId/workspaces"
                         },
                     ],
                 },

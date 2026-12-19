@@ -112,6 +112,7 @@ li#grades.header-button-container { order: 2; }
 li#homeworks.header-button-container { order: 3; }
 li#timetable.header-button-container { order: 4; }
 li#messaging.header-button-container { order: 5; }
+li#workspaces.header-button-container { order: 6; }
 
 
 /* - - - account-selection - - - */
