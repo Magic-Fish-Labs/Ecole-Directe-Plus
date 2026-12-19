@@ -141,15 +141,14 @@
 .workspaces-details-container {
     display: flex;
     align-items: flex-start;
-    padding: 20px;
+    padding: 15px;
 }
 
 .workspace-details {
     display: flex;
     flex-flow: column nowrap;
     flex-shrink: 0;
-    width: min(760px, 100%);
-    margin-inline: auto;
+    width: 100%;
     border-radius: 25px;
     background: rgb(var(--background-color-2));
     box-shadow: var(--box-shadow-element);
