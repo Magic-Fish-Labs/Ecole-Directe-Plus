@@ -1957,7 +1957,7 @@ export default function App({ edpFetch }) {
                 url: node.url,
                 children: Array.isArray(node.children) ? node.children.map(normalizeCloudNode) : [],
                 file: node.type === "file" && !isLink
-                    ? new File(encodeURIComponent(node.id), "CLOUD", name, name.includes(".") ? undefined : name)
+                    ? new File(node.id, "CLOUD", name, name.includes(".") ? undefined : name)
                     : null,
             };
         };
@@ -2001,6 +2001,28 @@ export default function App({ edpFetch }) {
                 abortControllers.current.splice(controllerIndex, 1);
             }
         }
+    }
+
+    async function fetchCloudFile(fileId, workspaceId) {
+        const blob = await edpFetch(
+            `https://api.ecoledirecte.com/v3/telechargement.awp?verbe=get&fichierId=${encodeURIComponent(fileId)}&leTypeDeFichier=CLOUD&v=${apiVersion}`,
+            {
+                method: "POST",
+                headers: {
+                    "X-Token": tokenState,
+                    "2FA-Token": token2faState,
+                    "Content-Type": "application/x-www-form-urlencoded",
+                },
+                // un fichier d'espace de travail renvoie "Accès non autorisé" si l'espace n'est pas précisé
+                body: `data=${JSON.stringify({ forceDownload: 0, idEntity: workspaceId, typeEntity: "W" })}`,
+                referrerPolicy: "no-referrer",
+            },
+            "blob",
+        );
+        if (blob.type.startsWith("text/html")) {
+            throw new Error("EcoleDirecte a refusé le téléchargement.");
+        }
+        return blob;
     }
 
     async function fetchWorkspaces(controller = (new AbortController())) {
@@ -3178,7 +3200,7 @@ export default function App({ edpFetch }) {
                             path: "workspaces"
                         },
                         {
-                            element: <Workspaces isLoggedIn={isLoggedIn} activeAccount={activeAccount} accountType={accountsListState[activeAccount]?.accountType} fetchWorkspaces={fetchWorkspaces} fetchWorkspaceCloud={fetchWorkspaceCloud} />,
+                            element: <Workspaces isLoggedIn={isLoggedIn} activeAccount={activeAccount} accountType={accountsListState[activeAccount]?.accountType} fetchWorkspaces={fetchWorkspaces} fetchWorkspaceCloud={fetchWorkspaceCloud} fetchFile={fetchCloudFile} />,
                             path: ":userId/workspaces"
                         },
                     ],

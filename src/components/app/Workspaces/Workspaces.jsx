@@ -15,6 +15,7 @@ import Button from "../../generic/UserInputs/Button";
 import FolderIcon from "../../graphics/FolderIcon";
 import DefaultFileIcon from "../../graphics/file/DefaultFileIcon";
 import DownloadIcon from "../../graphics/DownloadIcon";
+import PopUp from "../../generic/PopUps/PopUp";
 import { AppContext } from "../../../App";
 import { anonymizeTeacher, removeAccents, textToHSL } from "../../../utils/utils";
 
@@ -78,6 +79,32 @@ function formatSize(bytes) {
     return `${value.toFixed(unit === 0 ? 0 : 1).replace(".", ",")} ${units[unit]}`;
 }
 
+const PREVIEW_TYPES = {
+    pdf: "application/pdf",
+    png: "image/png",
+    jpg: "image/jpeg",
+    jpeg: "image/jpeg",
+    gif: "image/gif",
+    webp: "image/webp",
+    txt: "text/plain",
+};
+
+async function downloadCloudFile(node, workspaceId, fetchFile) {
+    const blob = await fetchFile(node.id, workspaceId);
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = node.name;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+}
+
+function isPreviewable(node) {
+    return Boolean(PREVIEW_TYPES[node.file?.extension?.toLowerCase()]);
+}
+
 function updateNode(node, targetId, newNode) {
     if (node.id === targetId) return newNode;
     return { ...node, children: node.children.map((child) => updateNode(child, targetId, newNode)) };
@@ -93,7 +120,61 @@ function findNode(node, targetId) {
     return null;
 }
 
-function CloudExplorer({ workspace, fetchWorkspaceCloud }) {
+function FilePreview({ node, workspaceId, fetchFile, onClose }) {
+    const [url, setUrl] = useState(null);
+    const [error, setError] = useState("");
+    const extension = node.file.extension.toLowerCase();
+    const mimeType = PREVIEW_TYPES[extension];
+
+    useEffect(() => {
+        let active = true;
+        let objectUrl = null;
+        fetchFile(node.id, workspaceId)
+            .then((blob) => {
+                if (!active) return;
+                if (!(blob instanceof Blob)) throw new Error();
+                objectUrl = URL.createObjectURL(new Blob([blob], { type: mimeType }));
+                setUrl(objectUrl);
+            })
+            .catch(() => {
+                if (active) setError("Impossible d'afficher ce fichier.");
+            });
+        return () => {
+            active = false;
+            if (objectUrl) URL.revokeObjectURL(objectUrl);
+        };
+    }, [node.id]);
+
+    return (
+        <PopUp className="cloud-preview-pop-up" onClose={onClose}>
+            <div className="cloud-preview">
+                <div className="cloud-preview-header">
+                    <h3>{node.name}</h3>
+                    <Button onClick={() => downloadCloudFile(node, workspaceId, fetchFile).catch(() => {})}>Télécharger</Button>
+                </div>
+                <div className="cloud-preview-content">
+                    {error
+                        ? <p className="workspaces-state">{error}</p>
+                        : !url
+                            ? <p className="workspaces-state">Chargement de l'aperçu…</p>
+                            : mimeType.startsWith("image/")
+                                ? <img src={url} alt={node.name} />
+                                : <iframe src={url} title={node.name} />}
+                </div>
+            </div>
+        </PopUp>
+    );
+}
+
+function CloudExplorer({ workspace, fetchWorkspaceCloud, fetchFile }) {
+    const [previewNode, setPreviewNode] = useState(null);
+    const openFile = (node) => {
+        if (isPreviewable(node)) {
+            setPreviewNode(node);
+        } else {
+            downloadCloudFile(node, workspace.id, fetchFile).catch(() => setError("Impossible de télécharger ce fichier."));
+        }
+    };
     const [root, setRoot] = useState(null);
     const [path, setPath] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -198,20 +279,18 @@ function CloudExplorer({ workspace, fetchWorkspaceCloud }) {
                                 </a>
                             )
                             : (
-                                <button
-                                    key={node.id}
-                                    type="button"
-                                    className="cloud-file"
-                                    onClick={() => node.file?.download()}
-                                    title={`Télécharger ${node.name}`}
-                                >
-                                    <DefaultFileIcon extension={node.file?.extension} className="cloud-file-icon" />
-                                    <span className="cloud-file-text">
-                                        <span className="cloud-folder-name">{node.name}</span>
-                                        <span className="cloud-folder-count">{[formatSize(node.size), node.date?.slice(0, 10).split("-").reverse().join("/")].filter(Boolean).join(" · ")}</span>
-                                    </span>
-                                    <DownloadIcon className="cloud-download-icon" />
-                                </button>
+                                <div key={node.id} className="cloud-file">
+                                    <button type="button" className="cloud-file-main" onClick={() => openFile(node)} title={isPreviewable(node) ? `Aperçu de ${node.name}` : `Télécharger ${node.name}`}>
+                                        <DefaultFileIcon extension={node.file?.extension} className="cloud-file-icon" />
+                                        <span className="cloud-file-text">
+                                            <span className="cloud-folder-name">{node.name}</span>
+                                            <span className="cloud-folder-count">{[formatSize(node.size), node.date?.slice(0, 10).split("-").reverse().join("/")].filter(Boolean).join(" · ")}</span>
+                                        </span>
+                                    </button>
+                                    <button type="button" className="cloud-download" onClick={() => downloadCloudFile(node, workspace.id, fetchFile).catch(() => setError("Impossible de télécharger ce fichier."))} aria-label={`Télécharger ${node.name}`} title="Télécharger">
+                                        <DownloadIcon className="cloud-download-icon" />
+                                    </button>
+                                </div>
                             ))}
                     </div>
                 )}
@@ -223,7 +302,7 @@ function CloudExplorer({ workspace, fetchWorkspaceCloud }) {
         <section className="workspace-card cloud-explorer" aria-busy={loading}>
             <div className="workspace-card-top">
                 <h4>Fichiers</h4>
-                {!loading && !error && others.length > 0 && <span className="cloud-hint">Cliquez sur un fichier pour le télécharger</span>}
+                {!loading && !error && others.length > 0 && <span className="cloud-hint">Cliquez sur un fichier pour l'ouvrir</span>}
             </div>
             {breadcrumb.length > 1 && (
                 <nav className="cloud-breadcrumb" aria-label="Chemin du dossier">
@@ -240,11 +319,12 @@ function CloudExplorer({ workspace, fetchWorkspaceCloud }) {
                 </nav>
             )}
             {content}
+            {previewNode && <FilePreview node={previewNode} workspaceId={workspace.id} fetchFile={fetchFile} onClose={() => setPreviewNode(null)} />}
         </section>
     );
 }
 
-function WorkspaceDetails({ workspace, theme, isStreamerModeEnabled, fetchWorkspaceCloud }) {
+function WorkspaceDetails({ workspace, theme, isStreamerModeEnabled, fetchWorkspaceCloud, fetchFile }) {
     if (!workspace) {
         return (
             <div className="workspace-details empty">
@@ -267,7 +347,7 @@ function WorkspaceDetails({ workspace, theme, isStreamerModeEnabled, fetchWorksp
                 <h3>{workspace.title}</h3>
             </header>
             <div className="workspace-details-body">
-                {workspace.hasCloud && workspace.isMember && <CloudExplorer key={workspace.id} workspace={workspace} fetchWorkspaceCloud={fetchWorkspaceCloud} />}
+                {workspace.hasCloud && workspace.isMember && <CloudExplorer key={workspace.id} workspace={workspace} fetchWorkspaceCloud={fetchWorkspaceCloud} fetchFile={fetchFile} />}
                 <ul className="workspace-info-list">
                     {author && <li><span className="workspace-info-label">Créé par</span><span className="workspace-info-value">{author}</span></li>}
                     {workspace.createdAt && <li><span className="workspace-info-label">Créé le</span><span className="workspace-info-value">{workspace.createdAt.split(" à ")[0]}</span><span className="workspace-info-extra">{workspace.createdAt.split(" à ")[1] ?? ""}</span></li>}
@@ -310,7 +390,7 @@ function WorkspaceSkeleton({ animate, theme }) {
     );
 }
 
-export default function Workspaces({ isLoggedIn, activeAccount, accountType, fetchWorkspaces, fetchWorkspaceCloud }) {
+export default function Workspaces({ isLoggedIn, activeAccount, accountType, fetchWorkspaces, fetchWorkspaceCloud, fetchFile }) {
     const { useUserSettings, actualDisplayTheme } = useContext(AppContext);
     const settings = useUserSettings();
     const [workspaces, setWorkspaces] = useState([]);
@@ -442,7 +522,7 @@ export default function Workspaces({ isLoggedIn, activeAccount, accountType, fet
                             <h2>Espace de travail</h2>
                         </WindowHeader>
                         <WindowContent className="workspaces-details-container">
-                            <WorkspaceDetails workspace={selectedWorkspace} theme={actualDisplayTheme} isStreamerModeEnabled={settings.get("isStreamerModeEnabled")} fetchWorkspaceCloud={fetchWorkspaceCloud} />
+                            <WorkspaceDetails workspace={selectedWorkspace} theme={actualDisplayTheme} isStreamerModeEnabled={settings.get("isStreamerModeEnabled")} fetchWorkspaceCloud={fetchWorkspaceCloud} fetchFile={fetchFile} />
                         </WindowContent>
                     </Window>
                 </WindowsLayout>

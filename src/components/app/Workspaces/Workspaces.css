@@ -692,3 +692,106 @@
 .cloud-file:is(:hover, :focus-visible) .cloud-download-icon {
     opacity: 1;
 }
+
+/* carte fichier : ouvrir + télécharger */
+.cloud-file {
+    padding: 0;
+    gap: 0;
+    overflow: hidden;
+    cursor: default;
+}
+
+.cloud-file-main {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    height: 100%;
+    padding: 10px 14px;
+    border: none;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.cloud-download {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 52px;
+    align-self: stretch;
+    border: none;
+    border-left: 3px solid rgb(var(--background-color-3));
+    background: none;
+    cursor: pointer;
+    transition: .2s;
+}
+
+.cloud-download:is(:hover, :focus-visible) {
+    background-color: rgb(var(--background-color-3));
+    outline: none;
+}
+
+.cloud-download:is(:hover, :focus-visible) .cloud-download-icon {
+    opacity: 1;
+}
+
+/* aperçu */
+.cloud-preview-pop-up #pop-up-background {
+    width: min(1000px, 92vw);
+    max-width: 92vw;
+    padding: 15px;
+    background-color: rgb(var(--background-color-2));
+}
+
+.cloud-preview {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    height: min(80vh, 900px);
+}
+
+.cloud-preview-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+    padding-right: 40px;
+}
+
+.cloud-preview-header h3 {
+    margin: 0;
+    color: rgb(var(--text-color-main));
+    font-size: var(--font-size-18);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.cloud-preview-content {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    min-height: 0;
+    border-radius: 10px;
+    background-color: rgb(var(--background-color-1));
+    overflow: hidden;
+}
+
+.cloud-preview-content iframe {
+    width: 100%;
+    height: 100%;
+    border: none;
+    background: white;
+}
+
+.cloud-preview-content img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+}
