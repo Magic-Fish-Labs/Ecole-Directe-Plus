@@ -2026,6 +2026,10 @@ export default function App({ edpFetch }) {
     }
 
     async function fetchWorkspaces(controller = (new AbortController())) {
+        if (accountsListState[activeAccount]?.firstName === "Guest") {
+            // le compte invité n'a pas d'espaces de travail
+            return [];
+        }
         abortControllers.current.push(controller);
 
         try {

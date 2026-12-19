@@ -75,7 +75,7 @@ const WorkspaceRow = memo(function WorkspaceRow({ workspace, selected, onSelect,
             >
                 <span className="workspace-row-icon"><FolderIcon /></span>
                 <span className="workspace-row-title">{workspace.title}</span>
-                <span className="workspace-row-tag">{workspace.isMember ? "Membre" : "Ouvert"}</span>
+                <span className="workspace-row-tag">{workspace.isMember ? "Membre" : workspace.isOpen ? "Ouvert" : "Fermé"}</span>
             </button>
         </li>
     );
@@ -283,7 +283,7 @@ function CloudExplorer({ workspace, fetchWorkspaceCloud, fetchFile }) {
                     <ul className="cloud-folders">
                         {folders.map((folder) => (
                             <li key={folder.id}>
-                                <button type="button" className="cloud-folder" onClick={() => { setFileQuery(""); setPath((oldPath) => [...oldPath, folder.id]); }}>
+                                <button type="button" className="cloud-folder" onClick={() => { setFileQuery(""); setError(""); setPath((oldPath) => [...oldPath, folder.id]); }}>
                                     <FolderIcon className="cloud-folder-icon" />
                                     <span className="cloud-folder-name">{folder.name}</span>
                                     {folder.isLoaded && <span className="cloud-folder-count">{folder.children.length === 0 ? "Vide" : `${folder.children.length} élément${folder.children.length > 1 ? "s" : ""}`}</span>}
@@ -343,7 +343,7 @@ function CloudExplorer({ workspace, fetchWorkspaceCloud, fetchFile }) {
                             key={node.id}
                             type="button"
                             disabled={index === breadcrumb.length - 1}
-                            onClick={() => { setFileQuery(""); setPath((oldPath) => oldPath.slice(0, index)); }}
+                            onClick={() => { setFileQuery(""); setError(""); setPath((oldPath) => oldPath.slice(0, index)); }}
                         >
                             {index === 0 ? "Racine" : node.name}
                         </button>
