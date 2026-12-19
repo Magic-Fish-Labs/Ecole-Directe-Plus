@@ -360,7 +360,7 @@ function CloudExplorer({ workspace, fetchWorkspaceCloud, fetchFile }) {
     );
 }
 
-function WorkspaceDetails({ workspace, theme, isStreamerModeEnabled, fetchWorkspaceCloud, fetchFile }) {
+function WorkspaceDetails({ workspace, theme, fetchWorkspaceCloud, fetchFile }) {
     if (!workspace) {
         return (
             <div className="workspace-details empty">
@@ -368,6 +368,25 @@ function WorkspaceDetails({ workspace, theme, isStreamerModeEnabled, fetchWorksp
                 <p>Sélectionnez un espace de travail pour voir son contenu.</p>
             </div>
         );
+    }
+
+    return (
+        <article className="workspace-details" style={workspaceColors(workspace, theme)}>
+            <header className="workspace-details-header">
+                <h3>{workspace.title}</h3>
+            </header>
+            <div className="workspace-details-body">
+                {workspace.hasCloud && workspace.isMember
+                    ? <CloudExplorer key={workspace.id} workspace={workspace} fetchWorkspaceCloud={fetchWorkspaceCloud} fetchFile={fetchFile} />
+                    : <p className="workspaces-state">{workspace.isMember ? "Cet espace n'a pas de cloud." : "Vous n'êtes pas membre de cet espace : ses fichiers ne sont pas accessibles."}</p>}
+            </div>
+        </article>
+    );
+}
+
+function WorkspaceInfo({ workspace, theme, isStreamerModeEnabled }) {
+    if (!workspace) {
+        return <p className="workspaces-state">Aucun espace sélectionné.</p>;
     }
 
     const author = isStreamerModeEnabled ? anonymizeTeacher(workspace.author) : workspace.author;
@@ -378,35 +397,29 @@ function WorkspaceDetails({ workspace, theme, isStreamerModeEnabled, fetchWorksp
     ].filter(Boolean);
 
     return (
-        <article className="workspace-details" style={workspaceColors(workspace, theme)}>
-            <header className="workspace-details-header">
-                <h3>{workspace.title}</h3>
-            </header>
-            <div className="workspace-details-body">
-                {workspace.hasCloud && workspace.isMember && <CloudExplorer key={workspace.id} workspace={workspace} fetchWorkspaceCloud={fetchWorkspaceCloud} fetchFile={fetchFile} />}
-                <ul className="workspace-info-list">
-                    {author && <li><span className="workspace-info-label">Créé par</span><span className="workspace-info-value">{author}</span></li>}
-                    {workspace.createdAt && <li><span className="workspace-info-label">Créé le</span><span className="workspace-info-value">{workspace.createdAt.split(" à ")[0]}</span><span className="workspace-info-extra">{workspace.createdAt.split(" à ")[1] ?? ""}</span></li>}
-                    {["Cloud", "Discussion", "Agenda"].map((feature) => (
-                        <li key={feature} className={features.includes(feature) ? "" : "disabled"}>
-                            <span className="workspace-info-label">{feature}</span>
-                            <span className="workspace-info-value">{features.includes(feature) ? "Activé" : "Désactivé"}</span>
-                        </li>
-                    ))}
-                    <li>
-                        <span className="workspace-info-label">Accès</span>
-                        <span className="workspace-info-value">{workspace.isMember ? "Membre" : workspace.isOpen ? "Ouvert" : "Fermé"}</span>
-                        <span className="workspace-info-extra">{workspace.isPublic ? "Public" : "Privé"}</span>
-                    </li>
-                </ul>
-                {workspace.summary && (
-                    <section className="workspace-card">
-                        <h4>Description</h4>
-                        <EncodedHTMLDiv className="workspace-summary">{workspace.summary}</EncodedHTMLDiv>
-                    </section>
-                )}
-            </div>
-        </article>
+        <div className="workspace-info" style={workspaceColors(workspace, theme)}>
+        <ul className="workspace-info-list">
+            {author && <li><span className="workspace-info-label">Créé par</span><span className="workspace-info-value">{author}</span></li>}
+            {workspace.createdAt && <li><span className="workspace-info-label">Créé le</span><span className="workspace-info-value">{workspace.createdAt.split(" à ")[0]}</span><span className="workspace-info-extra">{workspace.createdAt.split(" à ")[1] ?? ""}</span></li>}
+            {["Cloud", "Discussion", "Agenda"].map((feature) => (
+                <li key={feature} className={features.includes(feature) ? "" : "disabled"}>
+                    <span className="workspace-info-label">{feature}</span>
+                    <span className="workspace-info-value">{features.includes(feature) ? "Activé" : "Désactivé"}</span>
+                </li>
+            ))}
+            <li>
+                <span className="workspace-info-label">Accès</span>
+                <span className="workspace-info-value">{workspace.isMember ? "Membre" : workspace.isOpen ? "Ouvert" : "Fermé"}</span>
+                <span className="workspace-info-extra">{workspace.isPublic ? "Public" : "Privé"}</span>
+            </li>
+        </ul>
+        {workspace.summary && (
+            <section className="workspace-card">
+                <h4>Description</h4>
+                <EncodedHTMLDiv className="workspace-summary">{workspace.summary}</EncodedHTMLDiv>
+            </section>
+        )}
+        </div>
     );
 }
 
@@ -540,33 +553,43 @@ export default function Workspaces({ isLoggedIn, activeAccount, accountType, fet
         <div id="workspaces-page">
             <WindowsContainer name="workspaces">
                 <WindowsLayout direction="row" ultimateContainer={true}>
-                    <Window className="workspaces-list-window">
-                        <WindowHeader>
-                            <h2>Mes espaces</h2>
-                        </WindowHeader>
-                        <WindowContent className="workspaces-list-container">
-                            {isStudentAccount && (
-                                <>
-                                    <SegmentedControl
-                                        fieldsetName="workspaces-filter"
-                                        className="workspaces-filter"
-                                        segments={[FILTER_MEMBER, FILTER_ALL]}
-                                        displayedSegments={[`Membre (${memberCount})`, `Tous (${workspaces.length})`]}
-                                        selected={filter}
-                                        onChange={setFilter}
-                                    />
-                                    <TextInput
-                                        textType="search"
-                                        placeholder="Rechercher"
-                                        className="workspaces-search"
-                                        value={query}
-                                        onChange={(event) => setQuery(event.target.value)}
-                                    />
-                                </>
-                            )}
-                            {list}
-                        </WindowContent>
-                    </Window>
+                    <WindowsLayout direction="column">
+                        <Window className="workspaces-list-window">
+                            <WindowHeader>
+                                <h2>Mes espaces</h2>
+                            </WindowHeader>
+                            <WindowContent className="workspaces-list-container">
+                                {isStudentAccount && (
+                                    <>
+                                        <SegmentedControl
+                                            fieldsetName="workspaces-filter"
+                                            className="workspaces-filter"
+                                            segments={[FILTER_MEMBER, FILTER_ALL]}
+                                            displayedSegments={[`Membre (${memberCount})`, `Tous (${workspaces.length})`]}
+                                            selected={filter}
+                                            onChange={setFilter}
+                                        />
+                                        <TextInput
+                                            textType="search"
+                                            placeholder="Rechercher"
+                                            className="workspaces-search"
+                                            value={query}
+                                            onChange={(event) => setQuery(event.target.value)}
+                                        />
+                                    </>
+                                )}
+                                {list}
+                            </WindowContent>
+                        </Window>
+                        <Window growthFactor={1.2} className="workspaces-info-window">
+                            <WindowHeader>
+                                <h2>Informations</h2>
+                            </WindowHeader>
+                            <WindowContent className="workspaces-info-container">
+                                <WorkspaceInfo workspace={selectedWorkspace} theme={actualDisplayTheme} isStreamerModeEnabled={settings.get("isStreamerModeEnabled")} />
+                            </WindowContent>
+                        </Window>
+                    </WindowsLayout>
                     <Window growthFactor={2.5} allowFullscreen={true} className="workspaces-details-window">
                         <WindowHeader>
                             <h2>Espace de travail</h2>
