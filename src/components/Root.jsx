@@ -287,9 +287,9 @@ export default function Root({ currentEDPVersion, token, accountsList, fakeLogin
     const getSiteMap = (extended) => {
         let siteMap;
         if (isTabletLayout) {
-            siteMap = ["grades", "homeworks", "dashboard", "timetable", "messaging"];
+            siteMap = ["grades", "homeworks", "dashboard", "timetable", "messaging", "workspaces"];
         } else {
-            siteMap = ["dashboard", "grades", "homeworks", "timetable", "messaging"];
+            siteMap = ["dashboard", "grades", "homeworks", "timetable", "messaging", "workspaces"];
         }
 
         if (extended ?? false) {

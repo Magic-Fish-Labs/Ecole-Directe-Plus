@@ -2022,6 +2022,12 @@ export default function App({ edpFetch }) {
         if (blob.type.startsWith("text/html")) {
             throw new Error("EcoleDirecte a refusé le téléchargement.");
         }
+        // une session expirée renvoie une erreur JSON au lieu du fichier
+        if (blob.type.includes("json")) {
+            const response = JSON.parse(await blob.text());
+            if (response.code === 520 || response.code === 525) requireLogin();
+            throw new Error(response.message || "EcoleDirecte a refusé le téléchargement.");
+        }
         return blob;
     }
 
@@ -3204,7 +3210,7 @@ export default function App({ edpFetch }) {
                             path: "workspaces"
                         },
                         {
-                            element: <Workspaces isLoggedIn={isLoggedIn} activeAccount={activeAccount} accountType={accountsListState[activeAccount]?.accountType} fetchWorkspaces={fetchWorkspaces} fetchWorkspaceCloud={fetchWorkspaceCloud} fetchFile={fetchCloudFile} />,
+                            element: <Workspaces isLoggedIn={isLoggedIn} activeAccount={activeAccount} accountType={accountsListState[activeAccount]?.accountType} accountId={accountsListState[activeAccount]?.id} fetchWorkspaces={fetchWorkspaces} fetchWorkspaceCloud={fetchWorkspaceCloud} fetchFile={fetchCloudFile} />,
                             path: ":userId/workspaces"
                         },
                     ],

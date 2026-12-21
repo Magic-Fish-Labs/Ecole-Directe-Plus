@@ -170,36 +170,6 @@
     opacity: .6;
 }
 
-.workspace-details-header {
-    position: relative;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    min-height: 5em;
-    padding: 1em 1.5em 1.2em;
-    background: rgb(var(--background-color-3));
-}
-
-.workspace-details-header::after {
-    content: "";
-    position: absolute;
-    bottom: 0;
-    left: 50%;
-    width: 70%;
-    height: 3px;
-    border-radius: 3px;
-    background-color: var(--workspace-main-color);
-    transform: translateX(-50%);
-}
-
-.workspace-details-header h3 {
-    margin: 0;
-    color: rgb(var(--text-color-main));
-    font-size: var(--font-size-20);
-    font-weight: var(--font-weight-semi-bold);
-    text-align: center;
-}
-
 .workspace-details-body {
     display: flex;
     flex-direction: column;
