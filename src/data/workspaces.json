@@ -1,0 +1,182 @@
+{
+    "data": {
+        "workspaces": [
+            {
+                "id": 1,
+                "titre": "Classe de Pcpt",
+                "resume": "PHA+RG9jdW1lbnRzIHBhcnRhZ8OpcyBwYXIgdm9zIHByb2Zlc3NldXJzIHRvdXQgYXUgbG9uZyBkZSBsJ2FubsOpZS48L3A+",
+                "creePar": "M. CANARDMAN",
+                "creeLe": "02/09/2026 à 10:15",
+                "estMembre": true,
+                "public": false,
+                "ouvert": false,
+                "cloud": true,
+                "discussion": false,
+                "agenda": true
+            },
+            {
+                "id": 2,
+                "titre": "Club astronomie",
+                "resume": "",
+                "creePar": "Mme COMÈTE",
+                "creeLe": "18/09/2026 à 17:40",
+                "estMembre": true,
+                "public": true,
+                "ouvert": true,
+                "cloud": true,
+                "discussion": true,
+                "agenda": false
+            },
+            {
+                "id": 3,
+                "titre": "Chorale",
+                "resume": "",
+                "creePar": "M. DIAPASON",
+                "creeLe": "21/09/2026 à 12:05",
+                "estMembre": false,
+                "public": true,
+                "ouvert": true,
+                "cloud": true,
+                "discussion": false,
+                "agenda": false
+            }
+        ],
+        "clouds": {
+            "1": {
+                "id": "\\DEMO\\1",
+                "type": "folder",
+                "libelle": "/",
+                "date": "2026-09-02 10:00:00",
+                "isLoaded": true,
+                "children": [
+                    {
+                        "id": "\\DEMO\\1\\Mathématiques",
+                        "type": "folder",
+                        "libelle": "Mathématiques",
+                        "date": "2026-09-02 10:00:00",
+                        "isLoaded": true,
+                        "children": [
+                            {
+                                "id": "\\DEMO\\1\\Mathématiques\\Chapitre 1 - Fractions.pdf",
+                                "type": "file",
+                                "libelle": "Chapitre 1 - Fractions.pdf",
+                                "date": "2026-09-14 08:30:00",
+                                "taille": 184320,
+                                "isLoaded": true,
+                                "children": []
+                            },
+                            {
+                                "id": "\\DEMO\\1\\Mathématiques\\Chapitre 2 - Pythagore.pdf",
+                                "type": "file",
+                                "libelle": "Chapitre 2 - Pythagore.pdf",
+                                "date": "2026-10-12 08:30:00",
+                                "taille": 241664,
+                                "isLoaded": true,
+                                "children": []
+                            },
+                            {
+                                "id": "\\DEMO\\1\\Mathématiques\\Chapitre 10 - Statistiques.pdf",
+                                "type": "file",
+                                "libelle": "Chapitre 10 - Statistiques.pdf",
+                                "date": "2026-12-14 09:30:00",
+                                "taille": 327680,
+                                "isLoaded": true,
+                                "children": []
+                            }
+                        ]
+                    },
+                    {
+                        "id": "\\DEMO\\1\\Physique-Chimie",
+                        "type": "folder",
+                        "libelle": "Physique-Chimie",
+                        "date": "2026-09-02 10:00:00",
+                        "isLoaded": true,
+                        "children": [
+                            {
+                                "id": "\\DEMO\\1\\Physique-Chimie\\TP",
+                                "type": "folder",
+                                "libelle": "TP",
+                                "date": "2026-09-02 10:00:00",
+                                "isLoaded": true,
+                                "children": [
+                                    {
+                                        "id": "\\DEMO\\1\\Physique-Chimie\\TP\\TP1 - Masse volumique.docx",
+                                        "type": "file",
+                                        "libelle": "TP1 - Masse volumique.docx",
+                                        "date": "2026-11-05 14:00:00",
+                                        "taille": 48128,
+                                        "isLoaded": true,
+                                        "children": []
+                                    }
+                                ]
+                            }
+                        ]
+                    },
+                    {
+                        "id": "\\DEMO\\1\\Français",
+                        "type": "folder",
+                        "libelle": "Français",
+                        "date": "2026-09-02 10:00:00",
+                        "isLoaded": true,
+                        "children": []
+                    },
+                    {
+                        "id": "\\DEMO\\1\\Consignes de rentrée.txt",
+                        "type": "file",
+                        "libelle": "Consignes de rentrée.txt",
+                        "date": "2026-09-02 10:20:00",
+                        "taille": 1240,
+                        "isLoaded": true,
+                        "children": []
+                    },
+                    {
+                        "id": "\\DEMO\\1\\Photo de classe.png",
+                        "type": "file",
+                        "libelle": "Photo de classe.png",
+                        "date": "2026-10-08 11:00:00",
+                        "taille": 862208,
+                        "isLoaded": true,
+                        "children": []
+                    },
+                    {
+                        "id": "\\DEMO\\1\\Calendrier.xlsx",
+                        "type": "file",
+                        "libelle": "Calendrier.xlsx",
+                        "date": "2026-12-01 16:45:00",
+                        "taille": 23552,
+                        "isLoaded": true,
+                        "children": []
+                    },
+                    {
+                        "id": "\\DEMO\\1\\Wiki.url",
+                        "type": "file",
+                        "libelle": "Wikipédia.url",
+                        "date": "2026-09-02 10:25:00",
+                        "taille": 0,
+                        "url": "https://fr.wikipedia.org",
+                        "isLoaded": true,
+                        "children": []
+                    }
+                ]
+            },
+            "2": {
+                "id": "\\DEMO\\2",
+                "type": "folder",
+                "libelle": "/",
+                "date": "2026-09-02 10:00:00",
+                "isLoaded": true,
+                "children": [
+                    {
+                        "id": "\\DEMO\\2\\Observation du 12 décembre.txt",
+                        "type": "file",
+                        "libelle": "Observation du 12 décembre.txt",
+                        "date": "2026-12-12 21:00:00",
+                        "taille": 980,
+                        "isLoaded": true,
+                        "children": []
+                    }
+                ]
+            }
+        }
+    }
+}

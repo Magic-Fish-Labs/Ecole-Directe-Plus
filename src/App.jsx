@@ -1963,6 +1963,12 @@ export default function App({ edpFetch }) {
         };
 
         try {
+            if (accountsListState[activeAccount]?.firstName === "Guest") {
+                const module = await import("./data/workspaces.json");
+                const demoRoot = module.data.clouds[workspaceId];
+                return demoRoot ? normalizeCloudNode(demoRoot) : null;
+            }
+
             const response = await edpFetch(
                 `https://api.ecoledirecte.com/v3/cloud/W/${workspaceId}.awp?verbe=get${folderId ? `&idfolder=${encodeURIComponent(folderId)}` : ""}&v=${apiVersion}`,
                 {
@@ -2004,6 +2010,12 @@ export default function App({ edpFetch }) {
     }
 
     async function fetchCloudFile(fileId, workspaceId) {
+        if (accountsListState[activeAccount]?.firstName === "Guest") {
+            if (fileId.endsWith(".png")) return (await fetch("/images/scholar-canardman.png")).blob();
+            if (fileId.endsWith(".txt")) return new Blob(["Fichier de démonstration d'Ecole Directe Plus."], { type: "text/plain" });
+            throw new Error("Fichier indisponible avec le compte de démonstration.");
+        }
+
         const blob = await edpFetch(
             `https://api.ecoledirecte.com/v3/telechargement.awp?verbe=get&fichierId=${encodeURIComponent(fileId)}&leTypeDeFichier=CLOUD&v=${apiVersion}`,
             {
@@ -2033,8 +2045,8 @@ export default function App({ edpFetch }) {
 
     async function fetchWorkspaces(controller = (new AbortController())) {
         if (accountsListState[activeAccount]?.firstName === "Guest") {
-            // le compte invité n'a pas d'espaces de travail
-            return [];
+            const module = await import("./data/workspaces.json");
+            return module.data.workspaces;
         }
         abortControllers.current.push(controller);
 

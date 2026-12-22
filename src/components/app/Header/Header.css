@@ -193,6 +193,29 @@ main.content {
     }
 }
 
+/* Pas la place pour les titres : seules les icônes restent visibles, le titre reste lu par les lecteurs d'écran */
+@media only screen and (max-width: 600px) {
+    .navbar .header-button-list li.header-button-container {
+        min-width: 0;
+    }
+
+    .header-button .header-button-title {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        min-height: 0;
+        clip-path: inset(50%);
+    }
+
+    .header-button .notifications.new {
+        top: -4px;
+        left: 24px;
+        width: 34px;
+        height: 18px;
+        font-size: var(--font-size-12);
+    }
+}
+
 @media only screen and (max-width: 450px) {
     .standalone .header-menu {
         padding-bottom: 25px;

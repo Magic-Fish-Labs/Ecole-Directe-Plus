@@ -9,6 +9,8 @@ import Button from "../../generic/UserInputs/Button";
 import FolderIcon from "../../graphics/FolderIcon";
 import DefaultFileIcon from "../../graphics/file/DefaultFileIcon";
 import DownloadIcon from "../../graphics/DownloadIcon";
+import RefreshIcon from "../../graphics/RefreshIcon";
+import Arrow from "../../graphics/Arrow";
 import PopUp from "../../generic/PopUps/PopUp";
 import { AppContext } from "../../../App";
 import { anonymizeTeacher, removeAccents, textToHSL } from "../../../utils/utils";
@@ -17,6 +19,10 @@ import "./Workspaces.css";
 
 const FILTER_MEMBER = "workspaces-member";
 const FILTER_ALL = "workspaces-all";
+const SORT_NAME = "cloud-sort-name";
+const SORT_DATE = "cloud-sort-date";
+const SORTS = [SORT_NAME, SORT_DATE];
+const PAGE_SIZE = 100; // au-delà, les éléments s'affichent par paquets pour ne pas ralentir la page
 const MAX_CACHED_FILES = 15;
 const MAX_CACHED_BYTES = 40 * 1024 * 1024; // 40 Mo maximum gardés en mémoire
 const PREVIEW_TYPES = { pdf: "application/pdf", png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp", txt: "text/plain;charset=utf-8" };
@@ -90,7 +96,7 @@ function colors(title, theme) {
     const key = `${theme}|${title}`;
     if (!colorsCache.has(key)) {
         const [h, s, l] = textToHSL(title);
-        const hsl = theme === "dark" ? `${h}, ${s}%, ${l}%` : `${h}, ${s - 20}%, ${l - 30}%`;
+        const hsl = theme === "dark" ? `${h}, ${s}%, ${l}%` : `${h}, ${s - 20}%, ${l - 42}%`;
         colorsCache.set(key, { "--workspace-main-color": `hsl(${hsl})`, "--workspace-bg-color": `hsla(${hsl}, .2)` });
     }
     return colorsCache.get(key);
@@ -113,6 +119,7 @@ function formatSize(bytes) {
 }
 
 const accessLabel = (workspace) => workspace.isMember ? "Membre" : workspace.isOpen ? "Ouvert" : "Fermé";
+const { compare: compareNames } = new Intl.Collator("fr", { numeric: true }); // "TP2" avant "TP10"
 const matches = (text, query) => removeAccents(text.toLowerCase()).includes(query);
 const isPreviewable = (node) => Boolean(PREVIEW_TYPES[node.file?.extension?.toLowerCase()]);
 const updateNode = (node, id, newNode) => node.id === id ? newNode : { ...node, children: node.children.map((child) => updateNode(child, id, newNode)) };
@@ -148,14 +155,29 @@ const WorkspaceRow = memo(function WorkspaceRow({ workspace, selected, onSelect,
     );
 });
 
-function FilePreview({ node, workspaceId, fetchFile, onClose }) {
+function FilePreview({ nodes, node, onNavigate, onDownload, workspaceId, fetchFile, onClose }) {
     const [url, setUrl] = useState(null);
     const [error, setError] = useState(false);
     const mimeType = PREVIEW_TYPES[node.file.extension.toLowerCase()];
+    const index = nodes.findIndex((other) => other.id === node.id);
+    const previous = nodes[index - 1];
+    const next = nodes[index + 1];
+
+    useEffect(() => {
+        const handleKeyDown = (event) => {
+            if (event.ctrlKey || event.altKey || event.metaKey) return;
+            const target = { ArrowLeft: previous, ArrowRight: next }[event.key];
+            if (target) onNavigate(target);
+        };
+        document.addEventListener("keydown", handleKeyDown);
+        return () => document.removeEventListener("keydown", handleKeyDown);
+    }, [previous, next, onNavigate]);
 
     useEffect(() => {
         let objectUrl = null;
         let active = true;
+        setUrl(null);
+        setError(false);
         getCloudFile(fetchFile, node.id, workspaceId)
             .then((blob) => {
                 if (!active) return;
@@ -174,7 +196,14 @@ function FilePreview({ node, workspaceId, fetchFile, onClose }) {
             <div className="cloud-preview">
                 <div className="cloud-preview-header">
                     <h3>{node.name}</h3>
-                    <Button onClick={() => downloadCloudFile(node, workspaceId, fetchFile).catch(() => {})}>Télécharger</Button>
+                    {nodes.length > 1 && (
+                        <div className="cloud-preview-navigation">
+                            <button type="button" disabled={!previous} onClick={() => onNavigate(previous)} aria-label="Fichier précédent" title="Fichier précédent (←)"><Arrow className="cloud-preview-previous" /></button>
+                            <span>{index + 1} / {nodes.length}</span>
+                            <button type="button" disabled={!next} onClick={() => onNavigate(next)} aria-label="Fichier suivant" title="Fichier suivant (→)"><Arrow className="cloud-preview-next" /></button>
+                        </div>
+                    )}
+                    <Button onClick={() => onDownload(node)}>Télécharger</Button>
                 </div>
                 <div className="cloud-preview-content">
                     {error ? <p className="workspaces-state">Impossible d'afficher ce fichier.</p>
@@ -186,7 +215,7 @@ function FilePreview({ node, workspaceId, fetchFile, onClose }) {
     );
 }
 
-function CloudFile({ node, onOpen, onDownload }) {
+function CloudFile({ node, onOpen, onDownload, downloading }) {
     if (node.type === "link") {
         return (
             <a className="cloud-link" href={safeUrl(node.url)} target="_blank" rel="noopener noreferrer">
@@ -205,7 +234,7 @@ function CloudFile({ node, onOpen, onDownload }) {
                     <span className="cloud-folder-count">{details}</span>
                 </span>
             </button>
-            <button type="button" className="cloud-download" onClick={() => onDownload(node)} aria-label={`Télécharger ${node.name}`} title="Télécharger">
+            <button type="button" className={`cloud-download${downloading ? " busy" : ""}`} disabled={downloading} onClick={() => onDownload(node)} aria-label={`Télécharger ${node.name}`} title={downloading ? "Téléchargement…" : "Télécharger"}>
                 <DownloadIcon className="cloud-download-icon" />
             </button>
         </div>
@@ -222,6 +251,9 @@ function CloudExplorer({ workspace, fetchWorkspaceCloud, fetchFile }) {
     const [retry, setRetry] = useState(0);
     const [previewNode, setPreviewNode] = useState(null);
     const [fileQuery, setFileQuery] = useState("");
+    const [sort, setSort] = useState(SORT_NAME);
+    const [limit, setLimit] = useState(PAGE_SIZE);
+    const [downloadingId, setDownloadingId] = useState(null);
     const fetchRef = useRef(fetchWorkspaceCloud);
     fetchRef.current = fetchWorkspaceCloud;
 
@@ -257,17 +289,31 @@ function CloudExplorer({ workspace, fetchWorkspaceCloud, fetchFile }) {
         }, "Impossible d'ouvrir ce dossier.");
     }, [currentFolder?.id, currentFolder?.isLoaded, retry]);
 
-    const goTo = (newPath) => { setFileQuery(""); setError(""); setPath(newPath); };
-    const download = (node) => downloadCloudFile(node, workspace.id, fetchFile).catch(() => setNotice("Impossible de télécharger ce fichier."));
+    const goTo = (newPath) => { setFileQuery(""); setError(""); setNotice(""); setLimit(PAGE_SIZE); setPath(newPath); };
+    const refresh = () => {
+        fileCache.clear(); // un fichier a pu être remplacé par un autre du même nom
+        if (inSubfolder) setRoot(updateNode(root, currentFolder.id, { ...currentFolder, isLoaded: false }));
+        else setRetry((value) => value + 1);
+    };
+    const download = (node) => {
+        setNotice("");
+        setDownloadingId(node.id);
+        downloadCloudFile(node, workspace.id, fetchFile)
+            .catch(() => setNotice(`Impossible de télécharger « ${node.name} ».`))
+            .finally(() => setDownloadingId((id) => id === node.id ? null : id));
+    };
     const open = (node) => isPreviewable(node) ? setPreviewNode(node) : download(node);
 
     const breadcrumb = [root, ...path.map((id) => findNode(root, id))].filter(Boolean);
     const query = removeAccents(fileQuery.trim().toLowerCase());
-    const children = (currentFolder?.children ?? [])
+    const children = useMemo(() => (currentFolder?.children ?? [])
         .filter((node) => !query || matches(node.name, query))
-        .sort((a, b) => (Number(b.type === "folder") - Number(a.type === "folder")) || a.name.localeCompare(b.name, "fr"));
-    const folders = children.filter((node) => node.type === "folder");
-    const others = children.filter((node) => node.type !== "folder");
+        .sort((a, b) => (Number(b.type === "folder") - Number(a.type === "folder"))
+            || (sort === SORT_DATE && (b.date ?? "").localeCompare(a.date ?? ""))
+            || compareNames(a.name, b.name)), [currentFolder, query, sort]);
+    const visibleChildren = children.slice(0, limit);
+    const folders = visibleChildren.filter((node) => node.type === "folder");
+    const others = visibleChildren.filter((node) => node.type !== "folder");
 
     let content;
     if (error) {
@@ -285,14 +331,15 @@ function CloudExplorer({ workspace, fetchWorkspaceCloud, fetchFile }) {
                             <li key={folder.id}>
                                 <button type="button" className="cloud-folder" style={colors(folder.name, actualDisplayTheme)} onClick={() => goTo([...path, folder.id])}>
                                     <FolderIcon className="cloud-folder-icon" />
-                                    <span className="cloud-folder-name">{folder.name}</span>
+                                    <span className="cloud-folder-name" title={folder.name}>{folder.name}</span>
                                     {folder.isLoaded && <span className="cloud-folder-count">{folder.children.length === 0 ? "Vide" : `${folder.children.length} élément${folder.children.length > 1 ? "s" : ""}`}</span>}
                                 </button>
                             </li>
                         ))}
                     </ul>
                 )}
-                {others.length > 0 && <div className="cloud-files">{others.map((node) => <CloudFile key={node.id} node={node} onOpen={open} onDownload={download} />)}</div>}
+                {others.length > 0 && <div className="cloud-files">{others.map((node) => <CloudFile key={node.id} node={node} onOpen={open} onDownload={download} downloading={downloadingId === node.id} />)}</div>}
+                {children.length > limit && <Button className="cloud-more" onClick={() => setLimit(limit + PAGE_SIZE)}>Voir plus ({children.length - limit} restants)</Button>}
             </>
         );
     }
@@ -301,10 +348,15 @@ function CloudExplorer({ workspace, fetchWorkspaceCloud, fetchFile }) {
         <section className="workspace-card cloud-explorer" aria-busy={loading}>
             <div className="workspace-card-top">
                 <h4>Fichiers</h4>
-                {!loading && !error && others.length > 0 && <span className="cloud-hint">Cliquez sur un fichier pour l'ouvrir</span>}
+                {!error && (currentFolder?.children.length ?? 0) > 1 && (
+                    <SegmentedControl fieldsetName="cloud-sort" className="cloud-sort" segments={SORTS} displayedSegments={["Nom", "Récents"]} selected={sort} onChange={setSort} />
+                )}
+                <button type="button" className={`cloud-refresh${loading ? " busy" : ""}`} disabled={loading} onClick={refresh} aria-label="Actualiser ce dossier" title="Actualiser">
+                    <RefreshIcon />
+                </button>
             </div>
             {(currentFolder?.children.length ?? 0) > 6 && (
-                <TextInput textType="search" placeholder="Filtrer ce dossier" className="cloud-search" value={fileQuery} onChange={(event) => setFileQuery(event.target.value)} />
+                <TextInput textType="search" placeholder="Filtrer ce dossier" className="cloud-search" value={fileQuery} onChange={(event) => { setFileQuery(event.target.value); setLimit(PAGE_SIZE); }} />
             )}
             {breadcrumb.length > 1 && (
                 <nav className="cloud-breadcrumb" aria-label="Chemin du dossier">
@@ -317,7 +369,7 @@ function CloudExplorer({ workspace, fetchWorkspaceCloud, fetchFile }) {
             )}
             {notice && <p className="cloud-notice" role="alert" onClick={() => setNotice("")}>{notice}</p>}
             {content}
-            {previewNode && <FilePreview node={previewNode} workspaceId={workspace.id} fetchFile={fetchFile} onClose={() => setPreviewNode(null)} />}
+            {previewNode && <FilePreview nodes={others.filter(isPreviewable)} node={previewNode} onNavigate={setPreviewNode} onDownload={download} workspaceId={workspace.id} fetchFile={fetchFile} onClose={() => setPreviewNode(null)} />}
         </section>
     );
 }
@@ -342,9 +394,9 @@ function WorkspaceDetails({ workspace, theme, fetchWorkspaceCloud, fetchFile }) 
     );
 }
 
-function InfoItem({ label, value, extra, disabled }) {
+function InfoItem({ label, value, extra }) {
     return (
-        <li className={disabled ? "disabled" : ""}>
+        <li>
             <span className="workspace-info-label">{label}</span>
             <span className="workspace-info-value">{value}</span>
             {extra !== undefined && <span className="workspace-info-extra">{extra}</span>}
@@ -356,16 +408,14 @@ function WorkspaceInfo({ workspace, theme, isStreamerModeEnabled }) {
     if (!workspace) return <p className="workspaces-state">Aucun espace sélectionné.</p>;
     const author = isStreamerModeEnabled ? anonymizeTeacher(workspace.author) : workspace.author;
     const [createdDate, createdTime = ""] = workspace.createdAt.split(" à ");
-    const features = { Cloud: workspace.hasCloud, Discussion: workspace.hasDiscussion, Agenda: workspace.hasAgenda };
+    const tools = [workspace.hasCloud && "Cloud", workspace.hasDiscussion && "Discussion", workspace.hasAgenda && "Agenda"].filter(Boolean);
 
     return (
         <div className="workspace-info" style={colors(workspace.title, theme)}>
             <ul className="workspace-info-list">
                 {author && <InfoItem label="Créé par" value={author} />}
                 {workspace.createdAt && <InfoItem label="Créé le" value={createdDate} extra={createdTime} />}
-                {Object.entries(features).map(([feature, enabled]) => (
-                    <InfoItem key={feature} label={feature} value={enabled ? "Activé" : "Désactivé"} disabled={!enabled} />
-                ))}
+                {tools.length > 0 && <InfoItem label="Outils" value={tools.join(", ")} />}
                 <InfoItem label="Accès" value={accessLabel(workspace)} extra={workspace.isPublic ? "Public" : "Privé"} />
             </ul>
             {workspace.summary && (
@@ -391,7 +441,7 @@ function WorkspaceSkeleton({ animate, theme }) {
 
 export default function Workspaces({ isLoggedIn, activeAccount, accountType, accountId, fetchWorkspaces, fetchWorkspaceCloud, fetchFile }) {
     useCacheOwner(accountId);
-    const { useUserSettings, actualDisplayTheme } = useContext(AppContext);
+    const { useUserSettings, actualDisplayTheme, isTabletLayout } = useContext(AppContext);
     const settings = useUserSettings();
     const storageKey = `edp-selected-workspace-${accountId}`;
     const [workspaces, setWorkspaces] = useState(() => workspacesCache.get(activeAccount) ?? []);
@@ -404,6 +454,10 @@ export default function Workspaces({ isLoggedIn, activeAccount, accountType, acc
     const fetchRef = useRef(fetchWorkspaces);
     fetchRef.current = fetchWorkspaces;
     const isStudentAccount = accountType === "E";
+
+    useEffect(() => {
+        document.title = "Espaces de travail • Ecole Directe Plus";
+    }, []);
 
     useEffect(() => {
         if (selectedId) sessionStorage.setItem(storageKey, String(selectedId));
@@ -474,6 +528,16 @@ export default function Workspaces({ isLoggedIn, activeAccount, accountType, acc
         );
     }
 
+    // Sur mobile les fenêtres s'empilent : les fichiers passent avant les informations
+    const infoWindow = (
+        <Window growthFactor={1.2} className="workspaces-info-window">
+            <WindowHeader><h2>Informations</h2></WindowHeader>
+            <WindowContent className="workspaces-info-container">
+                <WorkspaceInfo workspace={selectedWorkspace} theme={actualDisplayTheme} isStreamerModeEnabled={settings.get("isStreamerModeEnabled")} />
+            </WindowContent>
+        </Window>
+    );
+
     return (
         <div id="workspaces-page">
             <WindowsContainer name="workspaces">
@@ -492,12 +556,7 @@ export default function Workspaces({ isLoggedIn, activeAccount, accountType, acc
                                 {list}
                             </WindowContent>
                         </Window>
-                        <Window growthFactor={1.2} className="workspaces-info-window">
-                            <WindowHeader><h2>Informations</h2></WindowHeader>
-                            <WindowContent className="workspaces-info-container">
-                                <WorkspaceInfo workspace={selectedWorkspace} theme={actualDisplayTheme} isStreamerModeEnabled={settings.get("isStreamerModeEnabled")} />
-                            </WindowContent>
-                        </Window>
+                        {!isTabletLayout && infoWindow}
                     </WindowsLayout>
                     <Window growthFactor={2.5} allowFullscreen={true} className="workspaces-details-window">
                         <WindowHeader><h2>{selectedWorkspace?.title ?? "Espace de travail"}</h2></WindowHeader>
@@ -505,6 +564,7 @@ export default function Workspaces({ isLoggedIn, activeAccount, accountType, acc
                             <WorkspaceDetails workspace={selectedWorkspace} theme={actualDisplayTheme} fetchWorkspaceCloud={fetchWorkspaceCloud} fetchFile={fetchFile} />
                         </WindowContent>
                     </Window>
+                    {isTabletLayout && infoWindow}
                 </WindowsLayout>
             </WindowsContainer>
         </div>

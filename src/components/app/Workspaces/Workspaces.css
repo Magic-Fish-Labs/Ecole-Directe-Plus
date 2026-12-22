@@ -149,18 +149,12 @@
     flex-flow: column nowrap;
     flex-shrink: 0;
     width: 100%;
-    border-radius: 25px;
-    background: rgb(var(--background-color-2));
-    box-shadow: var(--box-shadow-element);
-    overflow: hidden;
 }
 
 .workspace-details.empty {
     align-items: center;
     gap: 15px;
     padding: 40px;
-    background: none;
-    box-shadow: none;
     color: rgb(var(--text-color-alt));
     text-align: center;
 }
@@ -174,7 +168,7 @@
     display: flex;
     flex-direction: column;
     gap: 20px;
-    padding: 25px;
+    padding: 5px;
 }
 
 /* Infos (style "Dernières notes"), dans la fenêtre de gauche */
@@ -233,10 +227,6 @@
     transform: translateX(-50%);
 }
 
-.workspace-info-list li.disabled {
-    opacity: .45;
-}
-
 .workspace-info-label {
     flex-shrink: 0;
     width: 120px;
@@ -291,11 +281,80 @@
 }
 
 /* ---------- Explorateur du cloud ---------- */
+/* Pas de boîte dans une boîte : le contenu est posé directement dans la fenêtre, comme les autres pages */
 .cloud-explorer {
     gap: 15px;
+    padding: 0;
+    border: none;
+    background: none;
 }
 
-.cloud-hint,
+.workspace-card-top h4 {
+    margin-right: auto;
+}
+
+.cloud-explorer .cloud-sort {
+    flex-shrink: 0;
+    width: 190px;
+}
+
+.cloud-explorer .cloud-sort label.option {
+    font-size: var(--font-size-14);
+}
+
+.cloud-refresh {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 38px;
+    aspect-ratio: 1 / 1;
+    padding: 0;
+    border: none;
+    border-radius: 10px;
+    background-color: rgb(var(--background-color-3));
+    cursor: pointer;
+    transition: .2s;
+}
+
+.cloud-refresh svg {
+    width: 20px;
+}
+
+.cloud-refresh:hover {
+    filter: brightness(1.15);
+}
+
+.cloud-refresh.busy svg {
+    animation: cloud-spin 1s linear infinite;
+}
+
+.cloud-download.busy {
+    animation: cloud-pulse 1s ease-in-out infinite alternate;
+    cursor: progress;
+}
+
+@keyframes cloud-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+@keyframes cloud-pulse {
+    to {
+        opacity: .3;
+    }
+}
+
+/* Même repère de focus partout pour la navigation au clavier */
+#workspaces-page :is(.workspace-row, .cloud-folder, .cloud-link, .cloud-file-main, .cloud-download, .cloud-refresh, .cloud-breadcrumb button):focus-visible {
+    outline: 2px solid rgb(var(--text-color-main));
+    outline-offset: -2px;
+}
+
+.cloud-more {
+    align-self: center;
+}
+
 .cloud-folder-count {
     flex-shrink: 0;
     color: rgb(var(--text-color-alt));
@@ -334,7 +393,7 @@
 .cloud-folders,
 .cloud-files {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
     gap: 10px;
     margin: 0;
     padding: 0;
@@ -393,11 +452,13 @@
 }
 
 .cloud-folder-name {
+    display: -webkit-box;
     flex: 1;
     font-weight: var(--font-weight-semi-bold);
-    white-space: nowrap;
     overflow: hidden;
-    text-overflow: ellipsis;
+    overflow-wrap: anywhere;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
 }
 
 .cloud-file-main {
@@ -496,6 +557,49 @@
     text-overflow: ellipsis;
 }
 
+.cloud-preview-header h3 {
+    flex: 1;
+    min-width: 0;
+}
+
+.cloud-preview-navigation {
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+    gap: 8px;
+    color: rgb(var(--text-color-alt));
+    font-size: var(--font-size-14);
+}
+
+.cloud-preview-navigation button {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    aspect-ratio: 1 / 1;
+    padding: 0;
+    border: none;
+    border-radius: 8px;
+    background-color: rgb(var(--background-color-3));
+    cursor: pointer;
+}
+
+.cloud-preview-navigation button:disabled {
+    opacity: .35;
+    cursor: default;
+}
+
+.cloud-preview-navigation path {
+    fill: rgb(var(--text-color-main));
+}
+
+.cloud-preview-previous {
+    transform: rotate(90deg);
+}
+
+.cloud-preview-next {
+    transform: rotate(-90deg);
+}
+
 .cloud-preview-content {
     display: flex;
     flex: 1;
@@ -518,23 +622,6 @@
     max-width: 100%;
     max-height: 100%;
     object-fit: contain;
-}
-
-/* Pas de boîte dans une boîte : le contenu est posé directement dans la fenêtre, comme les autres pages */
-.workspace-details {
-    border-radius: 0;
-    background: none;
-    box-shadow: none;
-}
-
-.workspace-details-body {
-    padding: 5px;
-}
-
-.cloud-explorer {
-    padding: 0;
-    border: none;
-    background: none;
 }
 
 .cloud-notice {
@@ -581,12 +668,33 @@
 
 /* ---------- Mobile ---------- */
 @media only screen and (max-width: 869px) {
+    /* La page défile d'un bloc (pas de mini-fenêtres à défilement) */
+    #workspaces-page,
+    #workspaces-page #windows-container,
+    #workspaces-page .windows-layout {
+        height: auto;
+        max-height: none;
+    }
+
+    #workspaces-page .window {
+        flex: none;
+        max-height: none;
+    }
+
+    #workspaces-page .window .window-content {
+        overflow: visible;
+    }
+
     .workspaces-details-container {
         padding: 10px;
     }
 
-    .workspace-details-body {
-        padding: 15px;
+    .cloud-preview-header {
+        flex-wrap: wrap;
+    }
+
+    .cloud-preview-header h3 {
+        flex-basis: 100%;
     }
 
     .workspace-info-list li {
