@@ -474,6 +474,27 @@
     font-weight: var(--font-weight-semi-bold);
 }
 
+.timetable-all-day-events {
+    display: grid;
+    gap: 3px;
+    width: 100%;
+    padding: 3px 4px;
+}
+
+.timetable-all-day-events button {
+    overflow: hidden;
+    padding: 3px 5px;
+    border: 1px solid rgba(var(--border-color-contrast), .55);
+    border-radius: 6px;
+    background: rgb(var(--background-color-2));
+    color: rgb(var(--text-color-main));
+    font: inherit;
+    font-size: var(--font-size-12);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
 .day-heading strong {
     font-size: var(--font-size-14);
 }
