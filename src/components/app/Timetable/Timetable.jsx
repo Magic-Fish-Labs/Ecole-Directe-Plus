@@ -211,6 +211,37 @@ function formatPeriodRange(periodStart, dayCount) {
     return `${format(periodStart, startFormat, { locale: fr })} – ${format(periodEnd, "d MMM yyyy", { locale: fr })}`;
 }
 
+function isAllDayEvent(course) {
+    const startMinutes = minutesSinceMidnight(course.start);
+    const endMinutes = minutesSinceMidnight(course.end);
+    return startMinutes <= 1 && (isSameDay(course.start, course.end)
+        ? endMinutes >= 23 * 60 + 59
+        : course.end >= addDays(startOfDay(course.start), 1));
+}
+
+function overlapsDay(course, day) {
+    return course.start < addDays(day, 1) && course.end > day;
+}
+
+function allDayEventsForDay(courses, day) {
+    return courses.filter((course) => isAllDayEvent(course) && overlapsDay(course, day));
+}
+
+function layoutCalendarDay(timedCourses, allDayEvents) {
+    const layout = layoutDayCourses(timedCourses);
+    if (!allDayEvents.length) return layout;
+    const eventWidth = timedCourses.length ? 0.3 : 1;
+    for (const [id, { column, count }] of layout) {
+        const width = (1 - eventWidth) / count;
+        layout.set(id, { left: column * width, width });
+    }
+    allDayEvents.forEach((event, index) => {
+        const width = eventWidth / allDayEvents.length;
+        layout.set(event.id, { left: 1 - eventWidth + index * width, width });
+    });
+    return layout;
+}
+
 function getGridRange(courses) {
     if (courses.length === 0) {
         return { start: DEFAULT_START_MINUTES, end: DEFAULT_END_MINUTES };
@@ -304,21 +335,22 @@ function layoutDayCourses(courses) {
 function CourseCard({ course, gridStart, gridEnd, onSelect, isStreamerModeEnabled, layout = { column: 0, count: 1 }, hourHeight = HOUR_HEIGHT }) {
     const startMinutes = minutesSinceMidnight(course.start);
     const endMinutes = minutesSinceMidnight(course.end);
-    const visibleStart = Math.max(startMinutes, gridStart);
-    const visibleEnd = Math.min(endMinutes, gridEnd);
+    const allDay = isAllDayEvent(course);
+    const visibleStart = allDay ? gridStart : Math.max(startMinutes, gridStart);
+    const visibleEnd = allDay ? gridEnd : Math.min(endMinutes, gridEnd);
     if (visibleStart >= visibleEnd) return null;
 
     const top = ((visibleStart - gridStart) / 60) * hourHeight;
     const naturalHeight = ((visibleEnd - visibleStart) / 60) * hourHeight;
     const height = Math.min(naturalHeight, Math.max(naturalHeight - 5, 34));
-    const compact = height < 75;
+    const compact = !allDay && height < 75;
     const prioritizeTitle = compact && course.subject.length > 18;
 
     return (
         <button
             type="button"
             className={`timetable-course${course.isCancelled ? " cancelled" : ""}${course.isModified ? " modified" : ""}${compact ? " compact" : ""}${prioritizeTitle ? " title-priority" : ""}${course.devoirAFaire ? " has-homework" : ""}`}
-            style={{ top, height, left: `calc(${layout.column * 100 / layout.count}% + 4px)`, width: `calc(${100 / layout.count}% - 8px)`, "--course-color": course.color }}
+            style={{ top, height, left: `calc(${(layout.left ?? layout.column / layout.count) * 100}% + 4px)`, width: `calc(${(layout.width ?? 1 / layout.count) * 100}% - 8px)`, "--course-color": course.color }}
             onClick={() => onSelect(course)}
             aria-label={`${course.subject}, de ${format(course.start, "HH:mm")} à ${format(course.end, "HH:mm")}, ${course.status}${course.devoirAFaire ? course.homeworkInterrogation ? ", interrogation" : course.homeworkDone ? ", devoir fait" : ", devoir à faire" : ""}`}
         >
@@ -511,14 +543,16 @@ export default function Timetable({ isLoggedIn, activeAccount, accountId, fetchT
         [courses, enrichTimetableWithHomework, homeworkByDate],
     );
     const periodCourses = useMemo(
-        () => enrichedCourses.filter((course) => visibleDays.some((day) => isSameDay(course.start, day))),
+        () => enrichedCourses.filter((course) => visibleDays.some((day) => isSameDay(course.start, day)
+            || (isAllDayEvent(course) && overlapsDay(course, day)))),
         [enrichedCourses, visibleDays],
     );
     const displayedCourses = useMemo(
         () => periodCourses.filter((course) => (isPrinting ? printCancelled : showCancelled) || !course.isCancelled),
         [isPrinting, periodCourses, printCancelled, showCancelled],
     );
-    const gridRange = useMemo(() => getGridRange(displayedCourses), [displayedCourses]);
+    const timedCourses = useMemo(() => displayedCourses.filter((course) => !isAllDayEvent(course)), [displayedCourses]);
+    const gridRange = useMemo(() => getGridRange(timedCourses), [timedCourses]);
     const hourHeight = isPrinting || !gridBodyHeight
         ? HOUR_HEIGHT
         : gridBodyHeight / ((gridRange.end - gridRange.start) / 60);
@@ -660,7 +694,7 @@ export default function Timetable({ isLoggedIn, activeAccount, accountId, fetchT
     }, [accountKey, fetchEnd, fetchStart, isLoggedIn, lastUpdated, periodKey]);
 
     const totalMinutes = periodCourses.reduce((total, course) => (
-        course.isCancelled ? total : total + Math.round((course.end - course.start) / 60_000)
+        course.isCancelled || isAllDayEvent(course) ? total : total + Math.round((course.end - course.start) / 60_000)
     ), 0);
     const cancelledCount = periodCourses.filter((course) => course.isCancelled).length;
     const modifiedCount = periodCourses.filter((course) => course.isModified && !course.isCancelled).length;
@@ -901,13 +935,14 @@ export default function Timetable({ isLoggedIn, activeAccount, accountId, fetchT
                                                             <span className={`time-grid-line${minutes % 60 === 0 ? " hour" : ""}`} style={{ top: ((minutes - gridRange.start) / 60) * hourHeight }} key={minutes} aria-hidden="true" />
                                                         ))}
                                                         {visibleDays.map((day) => {
-                                                            const dayCourses = displayedCourses.filter((course) => isSameDay(course.start, day));
-                                                            const dayLayout = layoutDayCourses(dayCourses);
+                                                            const dayCourses = timedCourses.filter((course) => isSameDay(course.start, day));
+                                                            const allDayEvents = allDayEventsForDay(displayedCourses, day);
+                                                            const dayLayout = layoutCalendarDay(dayCourses, allDayEvents);
                                                             const nowMinutes = minutesSinceMidnight(now);
                                                             const showNow = isSameDay(day, now) && nowMinutes >= gridRange.start && nowMinutes <= gridRange.end;
                                                             return (
                                                                 <div className={`day-column${isSameDay(day, today) ? " today" : ""}`} key={dateKey(day)}>
-                                                                    {dayCourses.map((course) => <CourseCard course={course} gridStart={gridRange.start} gridEnd={gridRange.end} hourHeight={hourHeight} onSelect={openCourse} key={course.id} layout={dayLayout.get(course.id)} isStreamerModeEnabled={settings.get("isStreamerModeEnabled")} />)}
+                                                                    {[...dayCourses, ...allDayEvents].map((course) => <CourseCard course={course} gridStart={gridRange.start} gridEnd={gridRange.end} hourHeight={hourHeight} onSelect={openCourse} key={course.id} layout={dayLayout.get(course.id)} isStreamerModeEnabled={settings.get("isStreamerModeEnabled")} />)}
                                                                     {showNow && (
                                                                         <span className="current-time-line" style={{ top: ((nowMinutes - gridRange.start) / 60) * hourHeight }} aria-label={`Heure actuelle : ${format(now, "HH:mm")}`}>
                                                                             <i aria-hidden="true" />
@@ -1046,15 +1081,17 @@ export function DashboardTimetable({ activeAccount, isLoggedIn, fetchTimetable, 
         () => enrichTimetableWithHomework(courses, homeworkByDate).map(normalizeCourse).filter(Boolean),
         [courses, enrichTimetableWithHomework, homeworkByDate],
     );
-    const todayCourses = enrichedCourses.filter((course) => isSameDay(course.start, displayToday) && !course.isCancelled);
+    const timedCourses = enrichedCourses.filter((course) => !isAllDayEvent(course));
+    const todayCourses = timedCourses.filter((course) => isSameDay(course.start, displayToday) && !course.isCancelled);
     const autoDay = isSameDay(displayToday, today) && todayCourses.every((course) => course.end <= now)
         ? displayTomorrow : displayToday;
     const day = selectedDay && (isSameDay(selectedDay, displayToday) || isSameDay(selectedDay, displayTomorrow)) ? selectedDay : autoDay;
-    const dayCourses = enrichedCourses.filter((course) => isSameDay(course.start, day)).sort((a, b) => a.start - b.start);
+    const dayCourses = timedCourses.filter((course) => isSameDay(course.start, day)).sort((a, b) => a.start - b.start);
     const range = getGridRange(dayCourses);
     const hourHeight = (previewHeight || 500) / ((range.end - range.start) / 60);
     const height = ((range.end - range.start) / 60) * hourHeight;
-    const layout = layoutDayCourses(dayCourses);
+    const allDayEvents = allDayEventsForDay(enrichedCourses, day);
+    const layout = layoutCalendarDay(dayCourses, allDayEvents);
     const nowMinutes = minutesSinceMidnight(now);
     const showNow = isSameDay(day, today) && nowMinutes >= range.start && nowMinutes <= range.end
         && todayCourses.some((course) => course.end > now);
@@ -1076,7 +1113,7 @@ export function DashboardTimetable({ activeAccount, isLoggedIn, fetchTimetable, 
                                 .map((minutes) => <span key={minutes} style={{ top: ((minutes - range.start) / 60) * hourHeight }}>{formatMinutes(minutes)}</span>)}
                         </div>
                         <div className="dashboard-timetable-column day-column" style={{ height }}>
-                            {dayCourses.map((course) => <CourseCard key={course.id} course={course} gridStart={range.start} gridEnd={range.end} hourHeight={hourHeight} layout={layout.get(course.id)} onSelect={onOpen} isStreamerModeEnabled={isStreamerModeEnabled} />)}
+                            {[...dayCourses, ...allDayEvents].map((course) => <CourseCard key={course.id} course={course} gridStart={range.start} gridEnd={range.end} hourHeight={hourHeight} layout={layout.get(course.id)} onSelect={onOpen} isStreamerModeEnabled={isStreamerModeEnabled} />)}
                             {showNow && <span className="current-time-line" style={{ top: ((nowMinutes - range.start) / 60) * hourHeight }} aria-label={`Heure actuelle : ${format(now, "HH:mm")}`}><i aria-hidden="true" /></span>}
                         </div>
                     </div>}
