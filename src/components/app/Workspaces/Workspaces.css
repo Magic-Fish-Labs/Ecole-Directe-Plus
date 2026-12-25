@@ -1,0 +1,717 @@
+/* ---------- Mise en page ---------- */
+#workspaces-page {
+    height: 100%;
+    min-height: 0;
+}
+
+#workspaces-page #windows-container,
+#workspaces-page .windows-layout {
+    height: 100%;
+    min-height: 0;
+}
+
+#workspaces-page .workspaces-list-window .window-content,
+#workspaces-page .workspaces-details-window .window-content {
+    min-height: 0;
+    overflow-y: auto;
+}
+
+.workspaces-state {
+    margin: 30px 0;
+    color: rgb(var(--text-color-alt));
+    text-align: center;
+}
+
+.workspaces-state p {
+    margin: 0;
+}
+
+/* ---------- Liste des espaces (style "Prochains devoirs surveillés") ---------- */
+.workspaces-list-container {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 15px;
+}
+
+.workspaces-list-container .workspaces-filter label.option {
+    font-size: var(--font-size-16);
+}
+
+.workspaces-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.workspace-row {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    width: 100%;
+    min-height: 66px;
+    padding-inline: 15px;
+    border: 1px solid var(--workspace-bg-color);
+    border-radius: 5px 8px 8px 5px;
+    background-color: var(--workspace-bg-color);
+    font: inherit;
+    cursor: pointer;
+    overflow: hidden;
+    transition: .2s;
+}
+
+.workspace-row::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 4px;
+    height: 100%;
+    background-color: var(--workspace-main-color);
+}
+
+.workspace-row:is(:hover, :focus-visible),
+.workspace-row.selected {
+    filter: brightness(1.15);
+    outline: none;
+}
+
+.workspace-row.selected {
+    border-color: var(--workspace-main-color);
+}
+
+.workspace-row:active {
+    filter: brightness(.9);
+}
+
+.workspace-row.not-member {
+    opacity: .6;
+}
+
+.workspace-row.skeleton {
+    --workspace-bg-color: rgba(var(--background-color-0), .2);
+    --workspace-main-color: rgba(var(--text-color-alt), .5);
+    justify-content: center;
+    cursor: default;
+}
+
+.workspace-row-icon {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 38px;
+    aspect-ratio: 1 / 1;
+    border: 3px solid var(--workspace-main-color);
+    border-radius: 10px;
+}
+
+.workspace-row-icon svg {
+    width: 22px;
+}
+
+.workspace-row-icon svg path,
+.cloud-folder-icon path {
+    stroke: var(--workspace-main-color);
+}
+
+.workspace-row-title {
+    flex: 1;
+    color: var(--workspace-main-color);
+    font-size: var(--font-size-18);
+    font-weight: var(--font-weight-semi-bold);
+    text-align: center;
+    text-transform: uppercase;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.workspace-row-tag {
+    flex-shrink: 0;
+    color: var(--workspace-main-color);
+    font-size: var(--font-size-16);
+    opacity: .8;
+}
+
+/* ---------- Panneau de détails (style "Cahier de texte") ---------- */
+.workspaces-details-container {
+    display: flex;
+    align-items: flex-start;
+    padding: 15px;
+}
+
+.workspace-details {
+    display: flex;
+    flex-flow: column nowrap;
+    flex-shrink: 0;
+    width: 100%;
+}
+
+.workspace-details.empty {
+    align-items: center;
+    gap: 15px;
+    padding: 40px;
+    color: rgb(var(--text-color-alt));
+    text-align: center;
+}
+
+.workspace-empty-icon {
+    width: 80px;
+    opacity: .6;
+}
+
+.workspace-details-body {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    padding: 5px;
+}
+
+/* Infos (style "Dernières notes"), dans la fenêtre de gauche */
+#workspaces-page .workspaces-info-window .window-content {
+    min-height: 0;
+    overflow-y: auto;
+}
+
+.workspaces-info-container {
+    padding: 10px 15px 15px;
+}
+
+.workspace-info {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+.workspace-info .workspace-info-list li {
+    min-height: 54px;
+    font-size: var(--font-size-16);
+}
+
+.workspace-info .workspace-info-label {
+    width: 105px;
+    font-size: var(--font-size-14);
+}
+
+.workspace-info-list {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.workspace-info-list li {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    min-height: 62px;
+    padding-inline: 10px;
+    color: rgb(var(--text-color-main));
+    font-size: var(--font-size-18);
+}
+
+.workspace-info-list li:not(:last-child)::after {
+    content: "";
+    position: absolute;
+    bottom: -1px;
+    left: 50%;
+    width: 80%;
+    height: 2px;
+    background-color: rgba(var(--text-color-alt), .5);
+    transform: translateX(-50%);
+}
+
+.workspace-info-label {
+    flex-shrink: 0;
+    width: 120px;
+    padding: 6px 0;
+    border-radius: 10px;
+    background-color: rgb(var(--border-color-0));
+    color: rgb(var(--text-color-main));
+    font-size: var(--font-size-16);
+    text-align: center;
+}
+
+.workspace-info-value {
+    flex: 1;
+    text-transform: uppercase;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.workspace-info-extra {
+    flex-shrink: 0;
+    color: rgb(var(--text-color-alt));
+}
+
+/* Blocs (style "devoir") */
+.workspace-card {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 18px 20px;
+    border: 3px solid rgb(var(--background-color-3));
+    border-radius: 10px;
+    background-color: rgb(var(--background-color-2));
+}
+
+.workspace-card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.workspace-card h4 {
+    margin: 0;
+    color: rgb(var(--text-color-main));
+    font-size: var(--font-size-18);
+    font-weight: var(--font-weight-semi-bold);
+}
+
+.workspace-summary {
+    color: rgb(var(--text-color-main));
+}
+
+/* ---------- Explorateur du cloud ---------- */
+/* Pas de boîte dans une boîte : le contenu est posé directement dans la fenêtre, comme les autres pages */
+.cloud-explorer {
+    gap: 15px;
+    padding: 0;
+    border: none;
+    background: none;
+}
+
+.workspace-card-top h4 {
+    margin-right: auto;
+}
+
+.cloud-explorer .cloud-sort {
+    flex-shrink: 0;
+    width: 190px;
+}
+
+.cloud-explorer .cloud-sort label.option {
+    font-size: var(--font-size-14);
+}
+
+.cloud-refresh {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 38px;
+    aspect-ratio: 1 / 1;
+    padding: 0;
+    border: none;
+    border-radius: 10px;
+    background-color: rgb(var(--background-color-3));
+    cursor: pointer;
+    transition: .2s;
+}
+
+.cloud-refresh svg {
+    width: 20px;
+}
+
+.cloud-refresh:hover {
+    filter: brightness(1.15);
+}
+
+.cloud-refresh.busy svg {
+    animation: cloud-spin 1s linear infinite;
+}
+
+.cloud-download.busy {
+    animation: cloud-pulse 1s ease-in-out infinite alternate;
+    cursor: progress;
+}
+
+@keyframes cloud-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+@keyframes cloud-pulse {
+    to {
+        opacity: .3;
+    }
+}
+
+/* Même repère de focus partout pour la navigation au clavier */
+#workspaces-page :is(.workspace-row, .cloud-folder, .cloud-link, .cloud-file-main, .cloud-download, .cloud-refresh, .cloud-breadcrumb button):focus-visible {
+    outline: 2px solid rgb(var(--text-color-main));
+    outline-offset: -2px;
+}
+
+.cloud-more {
+    align-self: center;
+}
+
+.cloud-folder-count {
+    flex-shrink: 0;
+    color: rgb(var(--text-color-alt));
+    font-size: var(--font-size-14);
+}
+
+.cloud-breadcrumb {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+}
+
+.cloud-breadcrumb button {
+    padding: 4px 10px;
+    border: none;
+    border-radius: 8px;
+    background-color: rgba(var(--background-color-3), .6);
+    color: rgb(var(--text-color-main));
+    font: inherit;
+    font-size: var(--font-size-14);
+    cursor: pointer;
+}
+
+.cloud-breadcrumb button:not(:last-child)::after {
+    content: " ›";
+    color: rgb(var(--text-color-alt));
+}
+
+.cloud-breadcrumb button:disabled {
+    background: none;
+    font-weight: var(--font-weight-semi-bold);
+    cursor: default;
+}
+
+.cloud-folders,
+.cloud-files {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.cloud-folder,
+.cloud-link,
+.cloud-file {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 56px;
+    border: 3px solid rgb(var(--background-color-3));
+    border-radius: 10px;
+    background-color: rgb(var(--background-color-2));
+    color: rgb(var(--text-color-main));
+    font: inherit;
+    text-align: left;
+    text-decoration: none;
+    transition: .2s;
+}
+
+.cloud-folder,
+.cloud-link {
+    padding: 10px 14px;
+    border-left: 6px solid var(--workspace-main-color);
+    cursor: pointer;
+}
+
+.cloud-link {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+}
+
+.cloud-folder:is(:hover, :focus-visible),
+.cloud-link:is(:hover, :focus-visible) {
+    filter: brightness(1.15);
+    outline: none;
+}
+
+.cloud-file {
+    min-height: 64px;
+    overflow: hidden;
+}
+
+.cloud-file:hover {
+    border-color: var(--workspace-main-color);
+}
+
+.cloud-folder-icon {
+    flex-shrink: 0;
+    width: 26px;
+}
+
+.cloud-folder-name {
+    display: -webkit-box;
+    flex: 1;
+    font-weight: var(--font-weight-semi-bold);
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+}
+
+.cloud-file-main {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    height: 100%;
+    padding: 10px 14px;
+    border: none;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.cloud-file-main:focus-visible {
+    outline: none;
+    background-color: rgba(var(--background-color-3), .5);
+}
+
+.cloud-file-icon {
+    flex-shrink: 0;
+    width: 34px;
+    height: 34px;
+}
+
+.cloud-file-text {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.cloud-download {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    align-self: stretch;
+    width: 52px;
+    border: none;
+    border-left: 3px solid rgb(var(--background-color-3));
+    background: none;
+    cursor: pointer;
+    transition: .2s;
+}
+
+.cloud-download-icon {
+    width: 22px;
+    opacity: .6;
+    transition: .2s;
+}
+
+.cloud-download:is(:hover, :focus-visible) {
+    background-color: rgb(var(--background-color-3));
+    outline: none;
+}
+
+.cloud-download:is(:hover, :focus-visible) .cloud-download-icon {
+    opacity: 1;
+}
+
+/* ---------- Aperçu ---------- */
+.cloud-preview-pop-up #pop-up-background {
+    width: min(1000px, 92vw);
+    max-width: 92vw;
+    padding: 15px;
+    background-color: rgb(var(--background-color-2));
+}
+
+.cloud-preview {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    width: 100%;
+    height: min(80vh, 900px);
+}
+
+.cloud-preview-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+    padding-right: 40px;
+}
+
+.cloud-preview-header h3 {
+    margin: 0;
+    color: rgb(var(--text-color-main));
+    font-size: var(--font-size-18);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.cloud-preview-header h3 {
+    flex: 1;
+    min-width: 0;
+}
+
+.cloud-preview-navigation {
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+    gap: 8px;
+    color: rgb(var(--text-color-alt));
+    font-size: var(--font-size-14);
+}
+
+.cloud-preview-navigation button {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    aspect-ratio: 1 / 1;
+    padding: 0;
+    border: none;
+    border-radius: 8px;
+    background-color: rgb(var(--background-color-3));
+    cursor: pointer;
+}
+
+.cloud-preview-navigation button:disabled {
+    opacity: .35;
+    cursor: default;
+}
+
+.cloud-preview-navigation path {
+    fill: rgb(var(--text-color-main));
+}
+
+.cloud-preview-previous {
+    transform: rotate(90deg);
+}
+
+.cloud-preview-next {
+    transform: rotate(-90deg);
+}
+
+.cloud-preview-content {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    min-height: 0;
+    border-radius: 10px;
+    background-color: rgb(var(--background-color-1));
+    overflow: hidden;
+}
+
+.cloud-preview-content iframe {
+    width: 100%;
+    height: 100%;
+    border: none;
+    background: white;
+}
+
+.cloud-preview-content img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+}
+
+.cloud-notice {
+    margin: 0;
+    padding: 8px 12px;
+    border-radius: 8px;
+    background-color: rgba(var(--background-color-error), .2);
+    color: rgb(var(--text-color-error));
+    font-size: var(--font-size-14);
+    cursor: pointer;
+}
+
+/* Dossiers colorés comme les matières */
+.cloud-folder {
+    border-color: var(--workspace-bg-color);
+    border-left-color: var(--workspace-main-color);
+    background-color: var(--workspace-bg-color);
+}
+
+.cloud-folder .cloud-folder-name {
+    color: var(--workspace-main-color);
+    text-transform: uppercase;
+}
+
+.cloud-folder .cloud-folder-count {
+    color: var(--workspace-main-color);
+    opacity: .8;
+}
+
+/* Chargement du cloud */
+.cloud-skeleton {
+    border-left-color: rgba(var(--text-color-alt), .4);
+    background: linear-gradient(90deg, rgb(var(--background-color-2)) 25%, rgb(var(--background-color-3)) 50%, rgb(var(--background-color-2)) 75%);
+    background-size: 200% 100%;
+    animation: cloud-skeleton 1.2s linear infinite;
+    cursor: default;
+}
+
+@keyframes cloud-skeleton {
+    to {
+        background-position: -200% 0;
+    }
+}
+
+/* ---------- Mobile ---------- */
+@media only screen and (max-width: 869px) {
+    /* La page défile d'un bloc (pas de mini-fenêtres à défilement) */
+    #workspaces-page,
+    #workspaces-page #windows-container,
+    #workspaces-page .windows-layout {
+        height: auto;
+        max-height: none;
+    }
+
+    #workspaces-page .window {
+        flex: none;
+        max-height: none;
+    }
+
+    #workspaces-page .window .window-content {
+        overflow: visible;
+    }
+
+    .workspaces-details-container {
+        padding: 10px;
+    }
+
+    .cloud-preview-header {
+        flex-wrap: wrap;
+    }
+
+    .cloud-preview-header h3 {
+        flex-basis: 100%;
+    }
+
+    .workspace-info-list li {
+        gap: 12px;
+        font-size: var(--font-size-16);
+    }
+
+    .workspace-info-label {
+        width: 95px;
+        font-size: var(--font-size-14);
+    }
+
+    .workspace-info-extra {
+        display: none;
+    }
+
+    .cloud-preview {
+        height: 75vh;
+    }
+}
